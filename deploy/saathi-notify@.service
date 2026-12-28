@@ -1,0 +1,1 @@
+[Unit]\nDescription=Send a Saathi operations failure notification (%i)\n\n[Service]\nType=onesho\nUser=roo\nGroup=roo\nExecStart=/opt/saathi/deploy/notify-ops.sh %i\nPrivateTmp=true\nProtectHome=true\nProtectKernelTunables=true\nProtectControlGroups=true\nNoNewPrivileges=true\n\n

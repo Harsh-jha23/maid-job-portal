@@ -1,0 +1,3 @@
+# Copy to /etc/saathi/operations-alert.curl and replace with the HTTPS webhook URL.
+# The file contains a bearer capability; keep it root:saathi-deploy mode 0640.
+url = "https://hooks.example.invalid/replace-with-provider-webhook"

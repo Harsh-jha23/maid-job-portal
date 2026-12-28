@@ -1,0 +1,11 @@
+[Unit]
+Description=Check Saathi host health every five minutes
+
+[Timer]
+OnBootSec=2m
+OnUnitActiveSec=5m
+AccuracySec=30s
+Unit=saathi-monitor.service
+
+[Install]
+WantedBy=timers.target
