@@ -5,9 +5,9 @@ employers to hire domestic workers.
 
 ## Project status
 
-This repository is at **Phase 0: foundation**. It currently contains project
-documentation and repository conventions; the frontend, backend, database,
-deployment configuration, and automated tests have not been implemented yet.
+The repository currently contains foundation and requirements/architecture
+documentation. The frontend, backend, database, deployment configuration, and
+automated tests have not been implemented yet.
 
 ## Fixed technology stack
 
@@ -55,7 +55,11 @@ need an API hostname configured in JavaScript.
 
 ## Delivery
 
-See [docs/roadmap.md](docs/roadmap.md) for phase boundaries and
-[docs/architecture.md](docs/architecture.md) for the intended request, security,
-and data flows. Work proceeds one phase at a time; completing a phase does not
-automatically start the next one.
+Start with [docs/requirements.md](docs/requirements.md), then see
+[docs/system-architecture.md](docs/system-architecture.md),
+[docs/database-design.md](docs/database-design.md),
+[docs/api-specification.md](docs/api-specification.md),
+[docs/user-workflows.md](docs/user-workflows.md), and
+[docs/security-design.md](docs/security-design.md). The active phase plan is in
+[docs/development-roadmap.md](docs/development-roadmap.md). Work proceeds one
+phase at a time; completing a phase does not automatically start the next one.
