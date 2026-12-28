@@ -45,5 +45,3 @@ INSERT INTO job_application_status_history
 SELECT UUID_TO_BIN(UUID()), id, NULL, status, worker_user_id, 'SYSTEM', status_changed_at,
        'Existing application status imported during migration'
 FROM job_applications;
-
-\n

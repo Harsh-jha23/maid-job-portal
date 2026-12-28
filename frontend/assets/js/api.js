@@ -330,5 +330,3 @@ export const api = {
     }
   },
 };
-
-\n

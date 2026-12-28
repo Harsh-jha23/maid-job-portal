@@ -1,1 +1,15 @@
-[Unit]\nDescription=Check Saathi host, disk, memory, CPU, and containers\nAfter=docker.service\nOnFailure=saathi-notify@host.service\n\n[Service]\nType=onesho\nUser=roo\nGroup=roo\nExecStart=/opt/saathi/deploy/monitor.sh\nPrivateTmp=true\nProtectHome=true\nProtectKernelTunables=true\nProtectControlGroups=true\nReadWritePaths=/run\n\n
+[Unit]
+Description=Check Saathi host, disk, memory, CPU, and containers
+After=docker.service
+OnFailure=saathi-notify@host.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/opt/saathi/deploy/monitor.sh
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/run

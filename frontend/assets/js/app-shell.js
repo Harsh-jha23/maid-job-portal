@@ -171,5 +171,3 @@ export async function mountShell() {
     return !requiresAuth;
   }
 }
-
-\n
