@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Your Saathi employer dashboard."><title>Employer dashboard — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="employer-dashboard" data-role="employer">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <section class="dashboard-welcome"><div><span class="eyebrow eyebrow--light">Employer workspace</span><h1>Welcome back, <span data-employer-name>Meera</span></h1><p>Clear details help the right applicants find you.</p></div><a class="btn btn-light" href="/employer-create-job.html">＋ Post a job</a></section>
+    <section class="stats-grid" aria-label="Your hiring activity"><article class="stat-card"><span>Active jobs</span><strong data-dashboard-stat="activeJobs">—</strong><small>Visible to job seekers</small></article><article class="stat-card"><span>New applicants</span><strong data-dashboard-stat="newApplicants">—</strong><small>Across your listings</small></article><article class="stat-card"><span>Shortlisted</span><strong data-dashboard-stat="shortlisted">—</strong><small>Ready for a conversation</small></article><article class="stat-card"><span>Profile status</span><strong class="font-20" data-dashboard-profile-status>—</strong><small>Identity review is separate</small></article></section>
+    <div class="dashboard-grid">
+      <section class="card"><div class="card-header"><h2>Your active jobs</h2><a href="/employer-manage-jobs.html">Manage all →</a></div><div class="table-wrap"><table><caption class="visually-hidden">Your job postings</caption><thead><tr><th>Job</th><th>Pay</th><th>Applicants</th><th>Status</th><th>Actions</th></tr></thead><tbody data-employer-jobs></tbody></table></div></section>
+      <aside class="card"><div class="card-header"><h2>Helpful reminders</h2></div><ul class="checklist"><li><span class="checkmark">✓</span><span>Write down the complete duties and expected schedule.</span></li><li><span class="checkmark">2</span><span>Agree on pay and payment frequency before work begins.</span></li><li><span class="checkmark">3</span><span>Keep your complete home address off public listings.</span></li></ul></aside>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

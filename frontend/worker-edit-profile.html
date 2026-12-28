@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Edit your worker profile and work preferences."><title>Edit profile — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
+<body data-page="worker-edit-profile" data-role="worker">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Worker workspace</span><h1>Edit your profile</h1><p>Choose what to share. Your exact phone number, date of birth, and PIN code stay private.</p></div></header>
+    <p class="notice-card" data-profile-loading role="status">Loading your profile…</p>
+    <div class="form-layout">
+      <form class="form-card" data-form="worker-profile" novalidate>
+        <h2>Personal and location details</h2>
+        <div class="form-grid">
+          <div class="field"><label for="profile-full-name">Full name</label><input id="profile-full-name" name="fullName" autocomplete="name" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="profile-phone">Verified phone number</label><input id="profile-phone" data-profile-phone disabled><span class="field-hint">Only you can see your full number.</span></div>
+          <div class="field"><label for="profile-dob">Date of birth</label><input id="profile-dob" name="dateOfBirth" type="date" required readonly><span class="field-hint">Age eligibility is checked privately.</span></div>
+          <div class="field"><label for="profile-gender">Gender <span class="muted">(optional)</span></label><select id="profile-gender" name="gender"><option value="">Prefer not to share</option><option value="WOMAN">Woman</option><option value="MAN">Man</option><option value="NON_BINARY">Non-binary</option><option value="SELF_DESCRIBED">Self-described</option><option value="PREFER_NOT_TO_SAY">Prefer not to say</option></select></div>
+          <div class="field"><label for="profile-city">Current city</label><input id="profile-city" name="city" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="profile-locality">Current locality</label><input id="profile-locality" name="locality" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="profile-state">State</label><input id="profile-state" name="state" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="profile-pin">PIN code <span class="muted">(private)</span></label><input id="profile-pin" name="postalCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required><span class="field-error" aria-live="polite"></span></div>
+          <div class="field field--full"><label for="profile-categories">Work categories</label><select id="profile-categories" name="workCategories" multiple size="5" required><option value="Cleaning">Cleaning</option><option value="Cooking">Cooking</option><option value="Childcare">Childcare</option><option value="Elderly care">Elderly care</option><option value="Other">Other</option></select><span class="field-hint">Choose all that apply.</span><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="profile-skills">Skills</label><select id="profile-skills" name="skills" multiple size="4"><option value="Meal preparation">Meal preparation</option><option value="Deep cleaning">Deep cleaning</option><option value="Laundry">Laundry</option><option value="Child supervision">Child supervision</option><option value="Elder care">Elder care</option></select></div>
+          <div class="field"><label for="profile-languages">Languages</label><select id="profile-languages" name="languages" multiple size="4"><option value="Kannada">Kannada</option><option value="Hindi">Hindi</option><option value="English">English</option><option value="Tamil">Tamil</option><option value="Telugu">Telugu</option></select></div>
+          <div class="field"><label for="profile-experience-years">Experience (years)</label><input id="profile-experience-years" name="experienceYears" type="number" min="0" max="60" step="0.5"></div>
+          <div class="field"><label for="profile-hours">Working hours</label><input id="profile-hours" name="workingHours" maxlength="100" placeholder="e.g. 8 AM–2 PM"></div>
+          <div class="field field--full"><label for="profile-experience">Experience summary</label><textarea id="profile-experience" name="experienceSummary" maxlength="2000"></textarea><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="profile-skill-summary">Additional skills</label><textarea id="profile-skill-summary" name="skillsSummary" maxlength="1000"></textarea></div>
+          <div class="field"><label for="profile-availability">Availability</label><select id="profile-availability" name="availability"><option value="">Choose availability</option><option value="IMMEDIATELY">Immediately</option><option value="WITHIN_TWO_WEEKS">Within two weeks</option><option value="WITHIN_ONE_MONTH">Within one month</option><option value="NOT_AVAILABLE">Not currently available</option></select></div>
+          <div class="field"><label for="profile-salary-min">Minimum expected pay (₹)</label><input id="profile-salary-min" name="preferredSalaryMin" type="number" min="0" step="100"></div>
+          <div class="field"><label for="profile-salary-max">Maximum expected pay (₹)</label><input id="profile-salary-max" name="preferredSalaryMax" type="number" min="0" step="100"></div>
+          <div class="field"><label for="profile-expected-salary">Expected pay (₹)</label><input id="profile-expected-salary" name="expectedSalary" type="number" min="0" step="100"></div>
+          <div class="field"><label for="profile-payment-frequency">Payment frequency</label><select id="profile-payment-frequency" name="paymentFrequency"><option value="">Choose frequency</option><option value="MONTHLY">Monthly</option><option value="WEEKLY">Weekly</option><option value="DAILY">Daily</option><option value="HOURLY">Hourly</option></select></div>
+          <div class="field field--full"><label for="profile-preferred-locations">Preferred job locations</label><input id="profile-preferred-locations" name="preferredLocationsText" maxlength="500" placeholder="Separate cities with commas"><span class="field-hint">Locality, state, and PIN can be added later.</span></div>
+          <div class="field"><label for="profile-visibility">Profile visibility</label><select id="profile-visibility" name="visibility"><option value="PRIVATE">Private</option><option value="VISIBLE_TO_EMPLOYERS">Visible to employers</option></select></div>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button><a class="btn btn-secondary" href="/worker-profile.html">Cancel</a></div>
+      </form>
+      <aside class="card"><h2>Optional profile photo</h2><form data-form="worker-photo" novalidate><div class="field"><label for="worker-photo-file">Choose a JPEG or PNG (max 2 MB)</label><input id="worker-photo-file" name="file" type="file" accept="image/jpeg,image/png"></div><div class="form-actions"><button class="btn btn-secondary" type="submit">Upload photo</button><button class="btn btn-secondary" type="button" data-delete-worker-photo>Delete photo</button></div></form><hr class="divider"><h2>Privacy</h2><p>Your phone number, date of birth, and PIN code are never included in the employer-facing profile.</p></aside>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

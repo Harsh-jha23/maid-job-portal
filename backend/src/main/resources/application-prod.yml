@@ -1,0 +1,49 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      data-source-properties:
+        sslMode: VERIFY_IDENTITY
+        trustCertificateKeyStoreUrl: ${DB_TRUSTSTORE_URL}
+        trustCertificateKeyStoreType: ${DB_TRUSTSTORE_TYPE:PKCS12}
+        trustCertificateKeyStorePassword: ${DB_TRUSTSTORE_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+server:
+  forward-headers-strategy: framework
+  servlet:
+    session:
+      cookie:
+        secure: true
+        same-site: lax
+
+management:
+  endpoint:
+    health:
+      show-details: never
+      group:
+        readiness:
+          include: "readinessState,db"
+
+app:
+  openapi:
+    enabled: false
+  security:
+    otp-pepper: ${OTP_PEPPER}
+    expose-development-otp: false
+    cleanup-interval-ms: ${SECURITY_CLEANUP_INTERVAL_MS:3600000}
+  sms:
+    endpoint: ${SMS_PROVIDER_URL}
+    api-key: ${SMS_PROVIDER_API_KEY}
+    sender-id: ${SMS_SENDER_ID}
+  bootstrap-admin:
+    enabled: ${ADMIN_BOOTSTRAP_ENABLED:false}
+    phone: ${ADMIN_BOOTSTRAP_PHONE:}
+    password: ${ADMIN_BOOTSTRAP_PASSWORD:}

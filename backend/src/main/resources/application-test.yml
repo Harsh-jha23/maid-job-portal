@@ -1,0 +1,13 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  openapi:
+    enabled: true
+  security:
+    otp-pepper: saathi-test-only-otp-pepper-not-for-production-123
+    expose-development-otp: false

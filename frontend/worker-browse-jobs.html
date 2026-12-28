@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Search local household work opportunities."><title>Browse jobs — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="worker-browse-jobs" data-role="worker">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Worker workspace</span><h1>Browse nearby jobs</h1><p>Search local opportunities and compare the work, schedule, and pay before applying.</p></div></header>
+    <form class="search-panel" data-form="job-search" novalidate>
+      <div class="field"><label for="worker-job-search">Job or skill</label><input id="worker-job-search" name="search" placeholder="e.g. cooking, childcare"></div>
+      <div class="field"><label for="worker-job-city">City</label><input id="worker-job-city" name="city" placeholder="e.g. Bengaluru"></div>
+      <div class="field"><label for="worker-job-locality">Locality</label><input id="worker-job-locality" name="locality" placeholder="e.g. Indiranagar"></div>
+      <div class="field"><label for="worker-job-pin">PIN code</label><input id="worker-job-pin" name="postalCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit PIN"></div>
+      <div class="field"><label for="worker-job-category">Work category</label><select id="worker-job-category" name="category"><option value="">All categories</option><option>Cleaning</option><option>Cooking</option><option>Childcare</option><option>Elderly care</option><option>Other</option></select></div>
+      <button class="btn btn-primary" type="submit">Search</button>
+    </form>
+    <div class="job-layout">
+       <aside class="filter-panel"><h2>Filters</h2><fieldset class="filter-group"><legend>Salary range per pay period</legend><label class="field"><span class="visually-hidden">Minimum salary</span><input name="salaryMin" type="number" min="0" placeholder="Minimum ₹" aria-label="Minimum salary"></label><label class="field"><span class="visually-hidden">Maximum salary</span><input name="salaryMax" type="number" min="0" placeholder="Maximum ₹" aria-label="Maximum salary"></label></fieldset><fieldset class="filter-group"><legend>Payment frequency</legend><label class="field"><span class="visually-hidden">Payment frequency</span><select name="paymentFrequency"><option value="">Any frequency</option><option value="DAILY">Daily</option><option value="WEEKLY">Weekly</option><option value="MONTHLY">Monthly</option></select></label></fieldset><fieldset class="filter-group"><legend>Work category</legend><label class="filter-option"><input type="checkbox" name="categoryFilter" value="Cleaning"> Cleaning</label><label class="filter-option"><input type="checkbox" name="categoryFilter" value="Cooking"> Cooking</label><label class="filter-option"><input type="checkbox" name="categoryFilter" value="Childcare"> Childcare</label><label class="filter-option"><input type="checkbox" name="categoryFilter" value="Elderly care"> Elderly care</label></fieldset><fieldset class="filter-group"><legend>Minimum daily hours</legend><label class="field"><span class="visually-hidden">Minimum hours</span><select name="minDailyHours" aria-label="Filter by minimum daily hours"><option value="">Any hours</option><option value="4">4+ hours</option><option value="6">6+ hours</option><option value="8">8+ hours</option></select></label></fieldset><fieldset class="filter-group"><legend>Benefits</legend><label class="filter-option"><input type="checkbox" name="accommodation" value="true"> Accommodation</label><label class="filter-option"><input type="checkbox" name="food" value="true"> Meals included</label></fieldset><button class="btn btn-secondary btn-block" type="button" data-clear-filters>Clear filters</button></aside>
+       <section><div class="results-toolbar"><strong data-results-count>Loading opportunities…</strong><label class="icon-text" for="worker-sort">Sort <select class="toolbar-select" id="worker-sort"><option value="NEWEST">Most recent</option><option value="RELEVANCE">Most relevant</option></select></label></div><div class="job-list" data-job-list aria-live="polite"><div class="loading-state"><span class="spinner" aria-hidden="true"></span><p>Finding opportunities that fit…</p></div></div><nav class="pagination" aria-label="Job result pages" data-job-pagination></nav></section>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

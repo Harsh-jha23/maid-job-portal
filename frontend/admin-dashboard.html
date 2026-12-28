@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Saathi administrator operations dashboard."><title>Admin dashboard — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="admin-dashboard" data-role="admin">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <section class="dashboard-welcome"><div><span class="eyebrow eyebrow--light">Saathi operations</span><h1>Good morning, Admin</h1><p>Review trust and safety work with care and accountability.</p></div><span class="status-badge status-badge--success">Authorized workspace</span></section>
+    <section class="stats-grid" aria-label="Platform activity" data-admin-statistics>
+      <article class="stat-card"><span>Total workers</span><strong data-stat="totalWorkers">—</strong></article>
+      <article class="stat-card"><span>Total employers</span><strong data-stat="totalEmployers">—</strong></article>
+      <article class="stat-card"><span>Total jobs</span><strong data-stat="totalJobs">—</strong></article>
+      <article class="stat-card"><span>Open jobs</span><strong data-stat="openJobs">—</strong></article>
+      <article class="stat-card"><span>Filled jobs</span><strong data-stat="filledJobs">—</strong></article>
+      <article class="stat-card"><span>Pending applications</span><strong data-stat="pendingApplications">—</strong></article>
+      <article class="stat-card"><span>Worker verifications</span><strong data-stat="pendingWorkerVerifications">—</strong></article>
+      <article class="stat-card"><span>Employer verifications</span><strong data-stat="pendingEmployerVerifications">—</strong></article>
+      <article class="stat-card"><span>Suspended accounts</span><strong data-stat="suspendedAccounts">—</strong></article>
+      <article class="stat-card"><span>Reported jobs</span><strong data-stat="reportedJobs">—</strong></article>
+      <article class="stat-card"><span>Reported users</span><strong data-stat="reportedUsers">—</strong></article>
+      <article class="stat-card"><span>Open reports</span><strong data-stat="openReports">—</strong></article>
+    </section>
+    <div class="dashboard-grid">
+      <section class="card"><div class="card-header"><h2>Priority work</h2><a href="/admin-reports.html">Open reports →</a></div><div class="quick-list"><div class="quick-row"><span><strong>Worker and employer verification</strong><small>Open the separate role-scoped queues</small></span><a class="btn btn-secondary btn-small" href="/admin-verification-review.html">Open queue</a></div><div class="quick-row"><span><strong>Reported listings</strong><small>Investigate reports before removal</small></span><a class="btn btn-secondary btn-small" href="/admin-job-moderation.html">Moderate</a></div><div class="quick-row"><span><strong>Account history</strong><small>Search for a user to review status and admin actions</small></span><a class="btn btn-secondary btn-small" href="/admin-users.html">Manage users</a></div></div></section>
+      <aside class="notice-card"><h3>Privacy reminder</h3><p>Admin access is not a blanket reason to view private information. Open documents only for an authorized case and record the action.</p></aside>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

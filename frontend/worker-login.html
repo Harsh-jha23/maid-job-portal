@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Sign in to your Saathi worker account."><title>Worker sign in — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="worker-login">
+  <div data-site-header></div>
+  <main id="main-content" class="page-main container">
+    <section class="auth-shell">
+      <aside class="auth-aside"><a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a><div class="auth-aside-copy"><span class="eyebrow eyebrow--light">Welcome back</span><h1>Your next good fit could be nearby.</h1><p>Return to your saved opportunities, applications, and profile.</p></div><p class="small">Your account is private. Never share your password or OTP with anyone.</p></aside>
+      <div class="auth-content"><span class="eyebrow">Worker account</span><h1>Sign in</h1><p class="muted">Use your verified mobile number and password.</p>
+        <form data-form="worker-login" novalidate>
+          <div class="field"><label for="worker-login-phone">Mobile number</label><input id="worker-login-phone" name="phone" type="tel" autocomplete="username" inputmode="tel" required pattern="[+]?[0-9\x20\x28\x29\x2d]{10,18}" placeholder="+91 98765 43210"><span class="field-error" aria-live="polite"></span></div>
+           <div class="field"><label for="worker-login-password">Password</label><input id="worker-login-password" name="password" type="password" autocomplete="current-password" required minlength="12"><span class="field-error" aria-live="polite"></span></div>
+          <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Sign in</button></div>
+        </form>
+        <p class="auth-support"><a href="/password-recovery.html">Forgot your password?</a></p>
+        <p class="auth-support">New to Saathi? <a href="/worker-register.html">Create a worker profile</a></p>
+        <div class="security-note"><span aria-hidden="true">⌑</span><span>Phone verification and identity verification are separate. Sign-in does not change your verification status.</span></div>
+      </div>
+    </section>
+  </main><div data-site-footer></div>
+</body>
+</html>

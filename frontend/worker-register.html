@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Create a Saathi worker profile."><title>Join as a worker — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="worker-register">
+  <div data-site-header></div>
+  <main id="main-content" class="page-main container">
+    <section class="auth-shell">
+      <aside class="auth-aside"><a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a><div class="auth-aside-copy"><span class="eyebrow eyebrow--light">Your next opportunity</span><h1>Show the work you’re proud of.</h1><p>Create a profile that helps households understand your skills, experience, and work preferences.</p></div><p class="small">Phone OTP confirms your phone only. Identity verification is a separate, optional process.</p></aside>
+      <div class="auth-content">
+        <span class="eyebrow">Worker account</span><h1>Create your profile</h1><p class="muted">Join as a worker and start exploring local opportunities.</p>
+        <form data-form="worker-register" novalidate>
+          <div data-registration-fields>
+            <div class="field"><label for="worker-name">Full name <span class="required-mark">*</span></label><input id="worker-name" name="fullName" autocomplete="name" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="worker-phone">Mobile number <span class="required-mark">*</span></label><input id="worker-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9\x20\x28\x29\x2d]{10,18}" required placeholder="+91 98765 43210"><span class="field-hint">We’ll send a one-time code to verify your phone.</span><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="worker-dob">Date of birth <span class="required-mark">*</span></label><input id="worker-dob" name="dateOfBirth" type="date" autocomplete="bday" required><span class="field-hint">Workers must be at least 18 years old.</span><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="worker-city">City <span class="required-mark">*</span></label><input id="worker-city" name="city" autocomplete="address-level2" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="worker-locality">Locality <span class="required-mark">*</span></label><input id="worker-locality" name="locality" autocomplete="address-level3" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="worker-password">Create password <span class="required-mark">*</span></label><input id="worker-password" name="password" type="password" autocomplete="new-password" minlength="12" required><span class="field-hint">Use at least 12 characters.</span><span class="field-error" aria-live="polite"></span></div>
+            <label class="checkbox-row"><input name="consent" type="checkbox" required><span>I agree to the <a href="/about.html">Saathi terms</a> and understand how my information is used.</span></label><span class="field-error" aria-live="polite"></span>
+            <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Verify phone and continue</button></div>
+          </div>
+          <div data-otp-inline hidden>
+            <h2>Verify your phone</h2><p class="muted">Enter the 6-digit code sent to your mobile number. This verifies phone control only.</p>
+            <div class="field"><label for="worker-otp-code">One-time code</label><input id="worker-otp-code" name="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required disabled><span class="field-error" aria-live="polite"></span></div>
+            <button class="btn btn-primary btn-block" type="button" data-confirm-inline-otp>Confirm phone and finish</button>
+            <button class="btn btn-secondary btn-block mt-9" type="button" data-edit-registration>Back to details</button>
+            <p class="field-hint" data-development-code></p>
+          </div>
+        </form>
+        <p class="auth-support">Already have an account? <a href="/worker-login.html">Sign in</a></p>
+      </div>
+    </section>
+  </main>
+  <div data-site-footer></div>
+</body>
+</html>

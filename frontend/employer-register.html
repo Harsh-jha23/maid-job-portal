@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Create an employer account on Saathi."><title>Hire with Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="employer-register">
+  <div data-site-header></div>
+  <main id="main-content" class="page-main container">
+    <section class="auth-shell">
+      <aside class="auth-aside"><a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a><div class="auth-aside-copy"><span class="eyebrow eyebrow--light">Find the right support</span><h1>Set clear expectations from day one.</h1><p>Create a household profile and share the role, schedule, and pay details up front.</p></div><p class="small">Your complete home address is private and is not shown on public job listings.</p></aside>
+      <div class="auth-content"><span class="eyebrow">Employer account</span><h1>Create an account</h1><p class="muted">A few details are all you need to get started.</p>
+        <form data-form="employer-register" novalidate>
+          <div data-registration-fields>
+            <div class="field"><label for="employer-name">Your name <span class="required-mark">*</span></label><input id="employer-name" name="fullName" autocomplete="name" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="employer-phone">Mobile number <span class="required-mark">*</span></label><input id="employer-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9\x20\x28\x29\x2d]{10,18}" required placeholder="+91 98765 43210"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="employer-city">City <span class="required-mark">*</span></label><input id="employer-city" name="city" autocomplete="address-level2" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="employer-locality">Locality <span class="required-mark">*</span></label><input id="employer-locality" name="locality" autocomplete="address-level3" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="employer-password">Create password <span class="required-mark">*</span></label><input id="employer-password" name="password" type="password" autocomplete="new-password" minlength="12" required><span class="field-hint">Use at least 12 characters.</span><span class="field-error" aria-live="polite"></span></div>
+            <div class="field"><label for="employer-confirm-password">Confirm password <span class="required-mark">*</span></label><input id="employer-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" required><span class="field-error" aria-live="polite"></span></div>
+            <label class="checkbox-row"><input name="consent" type="checkbox" required><span>I agree to the <a href="/about.html">Saathi terms</a> and understand how my information is used.</span></label>
+            <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Verify phone and continue</button></div>
+          </div>
+          <div data-otp-inline hidden><h2>Verify your phone</h2><p class="muted">Enter the 6-digit code sent to your mobile number.</p><div class="field"><label for="employer-otp-code">One-time code</label><input id="employer-otp-code" name="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required disabled><span class="field-error" aria-live="polite"></span></div><button class="btn btn-primary btn-block" type="button" data-confirm-inline-otp>Confirm phone and finish</button><button class="btn btn-secondary btn-block mt-9" type="button" data-edit-registration>Back to details</button><p class="field-hint" data-development-code></p></div>
+        </form>
+        <p class="auth-support">Already hiring with Saathi? <a href="/employer-login.html">Sign in</a></p>
+      </div>
+    </section>
+  </main><div data-site-footer></div>
+</body>
+</html>

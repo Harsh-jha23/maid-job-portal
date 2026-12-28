@@ -1,0 +1,38 @@
+package ai.saathi.portal.exception;
+
+import java.io.IOException;
+import java.util.List;
+
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+
+import tools.jackson.databind.json.JsonMapper;
+
+import ai.saathi.portal.dto.ApiErrorResponse;
+
+@Component
+public class ApiErrorResponseWriter {
+    private final ApiErrorResponseFactory responseFactory;
+    private final JsonMapper jsonMapper;
+
+    public ApiErrorResponseWriter(ApiErrorResponseFactory responseFactory, JsonMapper jsonMapper) {
+        this.responseFactory = responseFactory;
+        this.jsonMapper = jsonMapper;
+    }
+
+    public void write(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            HttpStatus status,
+            String code,
+            String message) throws IOException {
+        ApiErrorResponse body = responseFactory.create(request, status, code, message, List.of());
+        response.setStatus(status.value());
+        response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
+        jsonMapper.writeValue(response.getWriter(), body);
+    }
+}

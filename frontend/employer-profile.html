@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Manage your private employer profile."><title>Employer profile — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
+<body data-page="employer-profile" data-role="employer">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Employer workspace</span><h1>Your household profile</h1><p>Keep contact and household information current. Residential details remain private.</p></div></header>
+    <p class="notice-card" data-profile-loading role="status">Loading your profile…</p>
+    <form class="form-card" data-form="employer-profile" novalidate>
+      <h2 data-employer-name>Profile details</h2><label class="small" for="employer-profile-progress">Profile completion</label><progress id="employer-profile-progress" max="100" value="0" data-profile-completion></progress>
+      <div class="form-grid">
+        <div class="field"><label for="employer-profile-name">Full name</label><input id="employer-profile-name" name="displayName" autocomplete="name" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="employer-profile-phone">Verified phone number</label><input id="employer-profile-phone" data-profile-phone disabled><span class="field-hint">Only you can see your full number.</span></div>
+        <div class="field"><label for="employer-email">Email</label><input id="employer-email" name="email" type="email" maxlength="254" autocomplete="email"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="property-type">Property type</label><select id="property-type" name="propertyType"><option value="">Choose property type</option><option value="APARTMENT">Apartment</option><option value="INDEPENDENT_HOUSE">Independent house</option><option value="VILLA">Villa</option><option value="OTHER">Other</option></select></div>
+        <div class="field field--full"><label for="household-note">About your household</label><textarea id="household-note" name="description" maxlength="1000"></textarea><span class="field-error" aria-live="polite"></span></div>
+        <div class="field field--full"><label for="private-address-line">Residential address <span class="muted">(private)</span></label><textarea id="private-address-line" name="residentialAddress" autocomplete="street-address" maxlength="300"></textarea><span class="field-hint">Only you and authorized administrators can access this exact address.</span></div>
+        <div class="field"><label for="private-city">City</label><input id="private-city" name="city" required maxlength="80" autocomplete="address-level2"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="private-locality">Locality</label><input id="private-locality" name="locality" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="private-state">State</label><input id="private-state" name="state" required maxlength="100" autocomplete="address-level1"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="private-postal">PIN code <span class="muted">(private)</span></label><input id="private-postal" name="postalCode" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" required autocomplete="postal-code"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="employer-visibility">Profile visibility</label><select id="employer-visibility" name="visibility"><option value="PRIVATE">Private</option><option value="PUBLIC">Visible to workers</option></select></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save profile</button></div>
+    </form>
+    <section class="section section--bottomless"><div class="notice-card"><h3>Identity verification</h3><p>Phone confirmation and identity review are separate. Identity checks require your consent and are optional.</p><a class="text-link" href="/employer-verification.html">Review verification options →</a></div></section>
+  </main><div data-site-footer></div>
+</body>
+</html>

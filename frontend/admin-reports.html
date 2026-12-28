@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Review fraud and abuse reports."><title>Reports management — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="admin-reports" data-role="admin">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Admin workspace</span><h1>Reports and safety</h1><p>Review concerns, document outcomes, and protect the privacy of everyone involved.</p></div></header>
+    <div class="toolbar"><div class="toolbar-group"><label for="report-status" class="field-label">Status</label><select id="report-status" class="toolbar-select"><option value="open">Open and in review</option><option value="all">All reports</option><option value="closed">Resolved and dismissed</option></select></div><span class="muted small">Reporter identity is private case information.</span></div>
+    <div class="table-card"><div class="table-wrap"><table><caption class="visually-hidden">Fraud and abuse reports</caption><thead><tr><th>Case</th><th>Subject</th><th>Reason</th><th>Received</th><th>Status</th><th>Action</th></tr></thead><tbody data-report-rows></tbody></table></div></div>
+    <section class="section section--bottomless"><div class="notice-card notice-card--green"><h3>When you resolve a report</h3><p>Record the action and reason. Do not share the reporter’s identity with the reported party by default. Suspensions should invalidate access and retain the audit history.</p></div></section>
+  </main><div data-site-footer></div>
+</body>
+</html>

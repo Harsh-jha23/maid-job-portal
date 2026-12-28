@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Edit an existing household job."><title>Edit job — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="employer-edit-job" data-role="employer">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Employer workspace</span><h1>Edit job posting</h1><p>Keep the role accurate. Published changes take effect immediately.</p></div><span class="status-badge status-badge--neutral" data-edit-job-status>Loading…</span></header>
+    <form class="form-card" data-form="edit-job" novalidate>
+      <div class="form-grid">
+        <div class="field field--full"><label for="edit-title">Job title</label><input id="edit-title" name="title" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field field--full"><label for="edit-description">Complete work description</label><textarea id="edit-description" name="description" required minlength="40" maxlength="5000"></textarea><span class="field-error" aria-live="polite"></span></div>
+        <div class="field field--full"><label for="edit-duties">Detailed daily duties</label><textarea id="edit-duties" name="dailyDuties" required minlength="20" maxlength="4000"></textarea><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-category">Category</label><select id="edit-category" name="category" required><option value="">Choose category</option><option>Cleaning</option><option>Cooking</option><option>Childcare</option><option>Elderly care</option><option>Other</option></select></div>
+        <div class="field"><label for="edit-frequency">Payment frequency</label><select id="edit-frequency" name="paymentFrequency"><option value="MONTHLY">Monthly</option><option value="WEEKLY">Weekly</option><option value="DAILY">Daily</option></select></div>
+        <div class="field"><label for="edit-min-pay">Minimum pay (₹)</label><input id="edit-min-pay" name="salaryMin" type="number" min="1" step="0.01" required><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-max-pay">Maximum pay (₹)</label><input id="edit-max-pay" name="salaryMax" type="number" min="1" step="0.01" required><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-start">Work start time</label><input id="edit-start" name="workStartTime" type="time" required><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-end">Work end time</label><input id="edit-end" name="workEndTime" type="time" required><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-days">Working days per week</label><input id="edit-days" name="workingDaysPerWeek" type="number" min="1" max="6" required><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-rest-days">Weekly rest days</label><input id="edit-rest-days" name="weeklyRestDays" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-city">City</label><input id="edit-city" name="city" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-state">State</label><input id="edit-state" name="state" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-locality">Locality</label><input id="edit-locality" name="locality" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+        <div class="field"><label for="edit-pin">PIN code</label><input id="edit-pin" name="postalCode" required pattern="[0-9]{6}" inputmode="numeric" maxlength="6"></div>
+        <div class="field"><label for="edit-vacancies">Number of vacancies</label><input id="edit-vacancies" name="vacancies" type="number" min="1" max="100" required></div>
+        <div class="field"><label for="edit-joining-date">Preferred joining date</label><input id="edit-joining-date" name="preferredJoiningDate" type="date" required></div>
+        <div class="field field--full"><label for="edit-experience">Experience requirements</label><textarea id="edit-experience" name="experienceRequirements" maxlength="1000" required></textarea><span class="field-error" aria-live="polite"></span></div>
+        <div class="field field--full"><label class="checkbox-row"><input type="checkbox" name="foodProvided"><span>Meals provided</span></label><label class="checkbox-row"><input type="checkbox" name="accommodationProvided"><span>Accommodation available</span></label></div>
+      </div>
+      <div class="form-actions"><button class="btn btn-primary" type="submit">Save changes</button><a class="btn btn-secondary" href="/employer-manage-jobs.html">Cancel</a></div>
+    </form>
+  </main><div data-site-footer></div>
+</body>
+</html>

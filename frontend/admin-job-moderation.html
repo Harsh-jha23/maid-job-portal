@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Moderate Saathi job listings."><title>Job moderation — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="admin-job-moderation" data-role="admin">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Admin workspace</span><h1>Job moderation</h1><p>Check listings for complete, respectful, and privacy-safe job details.</p></div></header>
+    <div class="toolbar"><div class="toolbar-group"><label for="moderation-filter" class="field-label">Queue</label><select id="moderation-filter" class="toolbar-select"><option value="needs-review">Needs review</option><option value="all-listings">All listings</option><option value="removed">Removed</option></select></div><span class="muted small">Never expose a full residential address in a public listing.</span></div>
+    <div class="table-card"><div class="table-wrap"><table><caption class="visually-hidden">Job listings awaiting moderation</caption><thead><tr><th>Job</th><th>Employer</th><th>Location</th><th>Submitted</th><th>Review status</th><th>Actions</th></tr></thead><tbody data-moderation-jobs></tbody></table></div></div>
+    <div class="security-note mt-16"><span aria-hidden="true">⌑</span><span>Moderation actions should include a reason and be written to the admin audit log.</span></div>
+  </main><div data-site-footer></div>
+</body>
+</html>

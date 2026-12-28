@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Change the password for your Saathi account.">
+  <title>Account security — Saathi</title>
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script type="module" src="/assets/js/app.js"></script>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="account-security" data-requires-auth="true">
+  <div data-site-header></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading">
+      <div><span class="eyebrow">Account settings</span><h1>Account security</h1><p>Change your password to keep your Saathi account protected.</p></div>
+    </header>
+    <section class="form-layout">
+      <form class="form-card" data-form="password-change" novalidate>
+        <h2>Change password</h2>
+        <div class="field">
+          <label for="current-password">Current password</label>
+          <input id="current-password" name="currentPassword" type="password" autocomplete="current-password" required maxlength="72">
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="new-password">New password</label>
+          <input id="new-password" name="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+          <span class="field-hint">Use at least 12 characters. You’ll need to sign in again after changing it.</span>
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="field">
+          <label for="confirm-new-password">Confirm new password</label>
+          <input id="confirm-new-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+          <span class="field-error" aria-live="polite"></span>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Change password</button></div>
+      </form>
+      <aside class="card">
+        <h2>Session protection</h2>
+        <p>Changing your password ends your current session and revokes other active sessions. Sign in again with your new password.</p>
+        <p class="small muted">Never reuse your password on another service or share it with anyone.</p>
+        <div class="footer-links"><a href="/worker-login.html">Worker sign in</a><a href="/employer-login.html">Employer sign in</a></div>
+      </aside>
+    </section>
+  </main>
+  <div data-site-footer></div>
+</body>
+</html>
