@@ -1,0 +1,20 @@
+# Secrets and local environment configuration
+.env
+.env.*
+*.pem
+*.key
+
+# Java and Maven
+target/
+*.class
+*.log
+
+# IDE and operating system files
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Local container/database state
+mysql-data/
+docker-data/
