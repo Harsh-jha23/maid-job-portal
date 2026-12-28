@@ -1,0 +1,111 @@
+services:
+  backend:
+    image: ${GHCR_IMAGE_NAMESPACE:?Set GHCR_IMAGE_NAMESPACE to ghcr.io/owner/repository}/backend:${IMAGE_TAG:?Set IMAGE_TAG to an immutable Git commit SHA}
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: ${DB_HOST:?Set DB_HOST to the Oracle MySQL HeatWave private endpoint hostname}
+      DB_PORT: ${DB_PORT:-3306}
+      DB_NAME: ${DB_NAME:?Set DB_NAME for the Oracle MySQL HeatWave database}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME from your secret manager}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD from your secret manager}
+      DB_TRUSTSTORE_URL: file:/run/secrets/mysql_ca_truststore
+      DB_TRUSTSTORE_TYPE: ${DB_TRUSTSTORE_TYPE:-PKCS12}
+      DB_TRUSTSTORE_PASSWORD: ${DB_TRUSTSTORE_PASSWORD:?Set the local truststore password}
+      OTP_PEPPER: ${OTP_PEPPER:?Set a unique production OTP_PEPPER}
+      SMS_PROVIDER_URL: ${SMS_PROVIDER_URL:?Set the HTTPS SMS provider endpoint}
+      SMS_PROVIDER_API_KEY: ${SMS_PROVIDER_API_KEY:?Set the SMS provider API key}
+      SMS_SENDER_ID: ${SMS_SENDER_ID:?Set the SMS sender ID}
+      ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
+      ADMIN_BOOTSTRAP_PHONE: ${ADMIN_BOOTSTRAP_PHONE:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      EVIDENCE_STORAGE_DIRECTORY: /data/private-evidence
+      SESSION_TIMEOUT: ${SESSION_TIMEOUT:-30m}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError}
+    secrets:
+      - source: mysql_ca_truststore
+        target: mysql_ca_truststore
+    volumes:
+      - evidence-data:/data/private-evidence
+    networks:
+      - application
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-1536m}
+    mem_reservation: ${BACKEND_MEMORY_RESERVATION:-768m}
+    cpus: ${BACKEND_CPUS:-1.5}
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8080/actuator/health/readiness"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 360s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  caddy:
+    image: ${GHCR_IMAGE_NAMESPACE:?Set GHCR_IMAGE_NAMESPACE to ghcr.io/owner/repository}/frontend:${IMAGE_TAG:?Set IMAGE_TAG to an immutable Git commit SHA}
+    restart: unless-stopped
+    user: "10001:10001"
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN to the public DNS name for this service}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - application
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: ${CADDY_MEMORY_LIMIT:-256m}
+    mem_reservation: ${CADDY_MEMORY_RESERVATION:-128m}
+    cpus: ${CADDY_CPUS:-0.5}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+
+networks:
+  application:
+    driver: bridge
+
+volumes:
+  evidence-data:
+    name: saathi-prod-evidence-data
+  caddy-data:
+    name: saathi-prod-caddy-data
+  caddy-config:
+    name: saathi-prod-caddy-config
+
+secrets:
+  mysql_ca_truststore:
+    file: ${MYSQL_CA_TRUSTSTORE_FILE:?Set MYSQL_CA_TRUSTSTORE_FILE to a PKCS12/JKS truststore containing the OCI MySQL CA}

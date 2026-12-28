@@ -1,0 +1,100 @@
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ${DB_NAME:?Set DB_NAME in the root .env file}
+      MYSQL_USER: ${DB_USERNAME:?Set DB_USERNAME in the root .env file}
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in the root .env file}
+    volumes:
+      - mysql-data:/var/lib/mysql
+    networks:
+      - database
+    mem_limit: ${MYSQL_MEMORY_LIMIT:-1g}
+    mem_reservation: ${MYSQL_MEMORY_RESERVATION:-512m}
+    cpus: ${MYSQL_CPUS:-1.0}
+    stop_grace_period: 60s
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:?Set DB_NAME in the root .env file}
+      DB_USERNAME: ${DB_USERNAME:?Set DB_USERNAME in the root .env file}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      OTP_PEPPER: ${OTP_PEPPER:?Set OTP_PEPPER in the root .env file}
+      EVIDENCE_STORAGE_DIRECTORY: /data/private-evidence
+      ADMIN_BOOTSTRAP_ENABLED: ${ADMIN_BOOTSTRAP_ENABLED:-false}
+      ADMIN_BOOTSTRAP_PHONE: ${ADMIN_BOOTSTRAP_PHONE:-}
+      ADMIN_BOOTSTRAP_PASSWORD: ${ADMIN_BOOTSTRAP_PASSWORD:-}
+      JAVA_TOOL_OPTIONS: ${JAVA_TOOL_OPTIONS:--XX:MaxRAMPercentage=70 -XX:+ExitOnOutOfMemoryError}
+    volumes:
+      - evidence-data:/data/private-evidence
+    networks:
+      - proxy
+      - database
+    depends_on:
+      mysql:
+        condition: service_healthy
+    mem_limit: ${BACKEND_MEMORY_LIMIT:-1g}
+    mem_reservation: ${BACKEND_MEMORY_RESERVATION:-512m}
+    cpus: ${BACKEND_CPUS:-1.5}
+    stop_grace_period: 45s
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "--show-error", "http://127.0.0.1:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  caddy:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+    restart: unless-stopped
+    environment:
+      DOMAIN: localhost
+    ports:
+      - "127.0.0.1:${LOCAL_HTTP_PORT:-8080}:80"
+    volumes:
+      - ./Caddyfile.local:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    networks:
+      - proxy
+    depends_on:
+      backend:
+        condition: service_healthy
+    mem_limit: ${CADDY_MEMORY_LIMIT:-256m}
+    mem_reservation: ${CADDY_MEMORY_RESERVATION:-128m}
+    cpus: ${CADDY_CPUS:-0.5}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+
+networks:
+  proxy:
+    driver: bridge
+  database:
+    driver: bridge
+
+volumes:
+  mysql-data:
+  evidence-data:
+  caddy-data:
+  caddy-config:
