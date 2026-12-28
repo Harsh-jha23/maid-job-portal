@@ -1,0 +1,135 @@
+name: Deploy production
+
+on:
+  workflow_dispatch:
+    inputs:
+      git_sha:
+        description: Full 40-character commit SHA already built by CI on main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saathi-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Backup, deploy, and verify production
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Validate immutable image SHA
+        env:
+          RELEASE_SHA: ${{ inputs.git_sha }}
+        run: |
+          if [[ ! "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "git_sha must be a full lowercase 40-character commit SHA." >&2
+            exit 2
+          fi
+      - name: Check out the exact image source revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.git_sha }}
+      - name: Configure SSH key and pinned server host key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SERVER_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SERVER_KNOWN_HOSTS }}
+        run: |
+          install -m 0700 -d "$HOME/.ssh"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$HOME/.ssh/id_ed25519"
+          chmod 0600 "$HOME/.ssh/id_ed25519"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 0600 "$HOME/.ssh/known_hosts"
+      - name: Copy deployment configuration
+        env:
+          SERVER_HOST: ${{ vars.SERVER_HOST }}
+          SERVER_USER: ${{ vars.SERVER_USER }}
+          SERVER_SSH_PORT: ${{ vars.SERVER_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          : "${SERVER_HOST:?Set production environment variable SERVER_HOST}"
+          : "${SERVER_USER:?Set production environment variable SERVER_USER}"
+          SERVER_SSH_PORT="${SERVER_SSH_PORT:-22}"
+          target="$SERVER_USER@$SERVER_HOST"
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$SERVER_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+            'mkdir -p /opt/saathi/deploy'
+          scp -i "$HOME/.ssh/id_ed25519" -P "$SERVER_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            docker-compose.prod.yml "$target:/opt/saathi/docker-compose.prod.yml"
+          scp -i "$HOME/.ssh/id_ed25519" -P "$SERVER_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            deploy/Caddyfile deploy/deploy.sh deploy/rollback.sh deploy/backup.sh \
+            deploy/notify-ops.sh \
+            "$target:/opt/saathi/deploy/"
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$SERVER_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes "$target" \
+            'chmod 0750 /opt/saathi/deploy/deploy.sh /opt/saathi/deploy/rollback.sh /opt/saathi/deploy/backup.sh /opt/saathi/deploy/notify-ops.sh'
+      - name: Back up and deploy exact SHA
+        env:
+          SERVER_HOST: ${{ vars.SERVER_HOST }}
+          SERVER_USER: ${{ vars.SERVER_USER }}
+          SERVER_SSH_PORT: ${{ vars.SERVER_SSH_PORT }}
+          RELEASE_SHA: ${{ inputs.git_sha }}
+        run: |
+          set -euo pipefail
+          SERVER_SSH_PORT="${SERVER_SSH_PORT:-22}"
+          ssh -i "$HOME/.ssh/id_ed25519" -p "$SERVER_SSH_PORT" \
+            -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            "$SERVER_USER@$SERVER_HOST" \
+            "cd /opt/saathi && if [ -s .current-release ]; then ./deploy/backup.sh; else echo 'First release: no deployed application data to back up.'; fi && ./deploy/deploy.sh '$RELEASE_SHA'"
+      - name: Verify the public HTTPS deployment, cookies, CSRF, and redirects
+        env:
+          PRODUCTION_URL: ${{ vars.PRODUCTION_URL }}
+        run: |
+          set -euo pipefail
+          [[ "$PRODUCTION_URL" == https://* ]] || {
+            echo "Set PRODUCTION_URL to the public https:// origin." >&2
+            exit 2
+          }
+          curl --fail --silent --show-error "$PRODUCTION_URL/" -o /dev/null
+          health="$(curl --fail --silent --show-error "$PRODUCTION_URL/api/v1/health")"
+          grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"' <<< "$health"
+
+          redirect="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code} %{redirect_url}' "${PRODUCTION_URL/https:/http:}/")"
+          [[ "$redirect" == 308\ https://* ]] || {
+            echo "Expected public HTTP to redirect to HTTPS; got: $redirect" >&2
+            exit 1
+          }
+
+          work="$(mktemp -d)"
+          trap 'rm -rf "$work"' EXIT
+          csrf_headers="$work/csrf-headers"
+          csrf_cookies="$work/cookies.txt"
+          csrf_body="$work/csrf.json"
+          curl --fail --silent --show-error \
+            --dump-header "$csrf_headers" --cookie-jar "$csrf_cookies" \
+            "$PRODUCTION_URL/api/v1/auth/csrf" -o "$csrf_body"
+          grep -qi '^set-cookie: JSESSIONID=.*HttpOnly' "$csrf_headers"
+          grep -qi '^set-cookie: JSESSIONID=.*Secure' "$csrf_headers"
+          grep -qi '^set-cookie: JSESSIONID=.*SameSite=Lax' "$csrf_headers"
+          csrf_header="$(jq -er '.headerName' "$csrf_body")"
+          csrf_token="$(jq -er '.token' "$csrf_body")"
+
+          no_csrf="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' -X POST \
+            -H 'Content-Type: application/json' --data '{}' \
+            "$PRODUCTION_URL/api/v1/auth/otp-challenges")"
+          [[ "$no_csrf" == 403 ]] || {
+            echo "Expected missing-CSRF rejection 403; got $no_csrf." >&2
+            exit 1
+          }
+          with_csrf="$(curl --silent --show-error --output /dev/null \
+            --write-out '%{http_code}' --cookie "$csrf_cookies" \
+            -X POST -H 'Content-Type: application/json' \
+            -H "$csrf_header: $csrf_token" --data '{}' \
+            "$PRODUCTION_URL/api/v1/auth/otp-challenges")"
+          [[ "$with_csrf" == 400 ]] || {
+            echo "Expected CSRF-protected incomplete request to reach validation (400); got $with_csrf." >&2
+            exit 1
+          }
+          echo "Public HTTPS, API, TLS session-cookie flags, CSRF, and HTTP redirect checks passed."

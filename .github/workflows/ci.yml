@@ -1,0 +1,135 @@
+name: CI and ARM64 images
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests and MySQL integration tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Run Maven tests, including Testcontainers/MySQL
+        working-directory: backend
+        run: mvn --batch-mode --no-transfer-progress verify
+
+  frontend-checks:
+    name: Frontend JavaScript checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check every frontend JavaScript file
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' file; do
+            node --check "$file"
+          done < <(find frontend/assets/js -type f -name '*.js' -print0)
+          cmp Caddyfile deploy/Caddyfile
+
+  operations-checks:
+    name: Shell checks and isolated backup restore test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Install age encryption tool
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes age
+      - name: Validate operations scripts
+        run: |
+          bash -n deploy/setup-server.sh deploy/deploy.sh deploy/rollback.sh \
+            deploy/backup.sh deploy/monitor.sh deploy/notify-ops.sh \
+            deploy/test-backup-restore.sh deploy/duckdns-update.sh
+      - name: Test encrypted backup and isolated MySQL restore
+        run: bash deploy/test-backup-restore.sh
+
+  build-images:
+    name: Build/test images and publish main SHA tags
+    needs:
+      - backend-tests
+      - frontend-checks
+      - operations-checks
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set lowercase GHCR image namespace
+        id: image
+        env:
+          REPOSITORY: ${{ github.repository }}
+        run: echo "namespace=ghcr.io/${REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+      - name: Enable ARM64 emulation for image smoke checks
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Log in to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and publish backend image
+        uses: docker/build-push-action@v7
+        with:
+          context: ./backend
+          file: ./backend/Dockerfile
+          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/arm64' }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ steps.image.outputs.namespace }}/backend:${{ github.sha }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+          sbom: true
+          provenance: true
+      - name: Build and publish frontend image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ./frontend/Dockerfile
+          platforms: ${{ github.event_name == 'push' && 'linux/amd64,linux/arm64' || 'linux/arm64' }}
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          load: ${{ github.event_name == 'pull_request' }}
+          tags: ${{ steps.image.outputs.namespace }}/frontend:${{ github.sha }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+          sbom: true
+          provenance: true
+      - name: Smoke-test ARM64 image executables
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
+            docker pull --platform linux/arm64 "$IMAGE_NAMESPACE/backend:$IMAGE_TAG"
+            docker pull --platform linux/arm64 "$IMAGE_NAMESPACE/frontend:$IMAGE_TAG"
+          fi
+          docker run --rm --platform linux/arm64 \
+            --entrypoint java "$IMAGE_NAMESPACE/backend:$IMAGE_TAG" -version
+          docker run --rm --platform linux/arm64 \
+            --entrypoint caddy "$IMAGE_NAMESPACE/frontend:$IMAGE_TAG" version
