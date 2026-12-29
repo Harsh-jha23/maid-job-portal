@@ -1,36 +1,39 @@
 # Public Demo Deployment Report
 
 **Assessment date:** 2026-12-29
-**Status:** Not deployed — no public URL is available.
 
-## Summary
+**Status:** Deployed and verified on the feature branch.
 
-The demo is configured to run with an isolated H2 in-memory database. It does
-not use TiDB, MySQL, another external database, or paid infrastructure. The
-existing production datasource and deployment workflow are unchanged.
+## Public URLs
 
-Local validation is passing, including the demo-profile REST/security workflow
-and frontend safety checks. No Render service has been created and no new Vercel
-deployment has been published. The Vercel project root is set to `frontend/`;
-its existing deployment protection and public accessibility must be checked
-before the demo can be announced.
+- **Frontend:** <https://maid-job-portal-egx45j5zk-harsh-jha23.vercel.app/>
+- **Backend:** <https://maid-job-portal-api.onrender.com/>
+- **Backend readiness:** <https://maid-job-portal-api.onrender.com/actuator/health/readiness>
 
-The Render Blueprint on `feat/portal-implementation` describes a Docker web
-service on the Free plan in Singapore, with automatic deploys disabled and a
-readiness health check. This file is configuration only; it is not evidence
-that a hosted service exists or is healthy.
+The Vercel frontend URL is a preview deployment from `feat/portal-implementation`.
+Only this unique deployment domain was added as a Deployment Protection
+Exception so the demo is public. Vercel Authentication remains enabled for the
+rest of the project’s deployments. The Render service is on the Free plan.
 
-## Local verification
+## Verification results
 
 | Area | Result |
 |---|---|
 | Backend Maven verification | **Passed:** 4 tests, 0 failures, 0 errors. Command excluded `AuthenticationIntegrationTest` and `BackendMySqlIntegrationTest`; this is not a full backend-suite result. |
-| Demo REST/security workflow | **Passed:** seeded worker and employer journeys, job search and posting, restricted admin verification walkthrough, role restrictions, CSRF/session behavior, and blocked OTP and identity-document paths. |
+| Demo REST/security workflow | **Passed locally:** seeded worker and employer journeys, job search and posting, restricted admin verification walkthrough, role restrictions, CSRF/session behavior, and blocked OTP and identity-document paths. |
 | Security primitive tests | **Passed:** 3 tests. |
 | Frontend static-safety tests | **Passed:** 3 tests covering hidden/disabled demo flows and the API proxy. |
 | Frontend JavaScript | **Passed:** all 7 shipped JavaScript modules pass `node --check`. |
-| Backend Docker image | Built locally for Linux AMD64. Hosted startup has not been verified. |
-| Hosted/browser acceptance | **Not run:** no Render service or public Vercel deployment exists. |
+| Local Docker smoke test | **Passed:** demo profile readiness is `UP`; public Bengaluru search returns the seeded listing. |
+| Render deployment | **Passed:** Free Docker service is Live; readiness returned `{"status":"UP"}`; active Spring profile is `demo`; H2 database and seeded listing were confirmed. |
+| Vercel deployment | **Passed:** preview deployment from commit `e3c2206` is Ready and its unique URL is publicly accessible. |
+| Hosted API proxy | **Passed:** Vercel same-origin `/api/v1` search returns the seeded job; worker login/profile, employer login/jobs/applicants, and admin login/statistics/verification queue succeed with session cookies and CSRF. |
+| Hosted restrictions | **Passed:** admin user management, reports, and evidence access return 403; OTP challenge and identity submission are blocked. Authenticated profile responses include `Cache-Control: private, no-store, max-age=0`. |
+
+The hosted worker and employer dashboards rendered the seeded account and job
+data. The restricted-admin dashboard showed synthetic aggregate data and its
+verification walkthrough. No hosted identity decision was submitted, so the
+public demo’s seeded request remains available for visitors.
 
 ## Demo configuration and safeguards
 
@@ -54,23 +57,17 @@ that a hosted service exists or is healthy.
   administrative routes are denied.
 - Session authentication, CSRF protections, role authorization, secure session
   cookies, and non-cacheable API responses remain enabled.
-- The frontend uses relative `/api/v1` paths and has a same-origin API proxy
-  configuration. The production backend profile and production workflow have
+- The frontend uses relative `/api/v1` paths and a same-origin rewrite to the
+  Render backend. The production backend profile and production workflow have
   not been changed.
 - Never enter personal, financial, or identity information in this demo.
 
-## Remaining work before announcing a public URL
+## Hosting notes
 
-1. Commit and push only the reviewed demo changes on `feat/portal-implementation`;
-   preserve `saathi-frontend.zip`, caches, and all secret/environment files.
-2. Create the Render Free service from the feature branch and confirm the demo
-   profile, startup logs, readiness endpoint, and REST responses.
-3. Configure the Vercel frontend proxy to the actual Render service URL, deploy
-   from `frontend/`, and confirm that visitors are not blocked by deployment
-   protection.
-4. Run hosted worker, employer, and restricted-admin flows, including session
-   cookies, CSRF, role restrictions, non-cacheable responses, and disabled
-   OTP/document-upload paths.
-5. Record only verified HTTPS URLs and results here after those checks pass.
-
-Until then, there is no public demo URL to report.
+- Render Free may spin down while idle, which can delay the first request after
+  inactivity.
+- Vercel’s injected preview feedback script was blocked by the site’s strict
+  Content Security Policy in the test browser. Application pages and API flows
+  still loaded and passed the checks above; the CSP was not weakened.
+- The deployment is on a Vercel preview URL, not a custom domain or the
+  project’s production deployment.
