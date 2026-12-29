@@ -6,15 +6,15 @@
 
 ## Public URLs
 
-- **Frontend:** <https://maid-job-portal-4lanr0s7o-harsh-jha23.vercel.app/>
+- **Frontend:** <https://maid-job-portal-p1yd8j27z-harsh-jha23.vercel.app/>
 - **Backend:** <https://maid-job-portal-api.onrender.com/>
 - **Backend readiness:** <https://maid-job-portal-api.onrender.com/actuator/health/readiness>
 
-The Vercel frontend URL is the unique preview deployment from commit `605e255`
-on `feat/portal-implementation`. This exact deployment domain is the only
-Deployment Protection Exception; project-wide Vercel Authentication remains
-enabled for all other deployments. Render is on the Free plan and is serving
-commit `605e255`.
+The Vercel frontend URL is the unique preview deployment from report commit
+`5fc50ce` on `feat/portal-implementation`; its application assets are unchanged
+from `605e255`. This exact deployment domain is the only Deployment Protection
+Exception; project-wide Vercel Authentication remains enabled for all other
+deployments. Render is on the Free plan and is serving commit `605e255`.
 
 ## Verification results
 
@@ -28,10 +28,10 @@ commit `605e255`.
 | Frontend JavaScript | **Passed:** all 7 shipped JavaScript modules pass `node --check`. |
 | Local Docker smoke test | **Passed:** demo profile readiness is `UP`; public Bengaluru search returns the seeded listing. |
 | Render deployment | **Passed:** Free Docker service is Live on commit `605e255`; readiness returned `{"status":"UP"}`; active Spring profile is `demo`; H2 database and seeded listing were confirmed. |
-| Vercel deployment | **Passed:** preview deployment from commit `605e255` is Ready and its unique URL is publicly accessible. |
+| Vercel deployment | **Passed:** preview deployment from commit `5fc50ce` is Ready and its unique URL is publicly accessible. The app code is unchanged from the tested `605e255` deployment. |
 | Hosted API proxy | **Passed:** Vercel same-origin `/api/v1` search returns the seeded job; worker login/profile, employer login/jobs/applicants, and admin login/statistics/verification queue succeed with session cookies and CSRF. |
 | Hosted synthetic signup | **Passed:** worker and employer demo accounts were independently created (HTTP 201), signed in (HTTP 200), and opened their role-specific dashboards; the employer session was denied worker-profile access (HTTP 403). |
-| Deployment protection | **Passed:** only `maid-job-portal-4lanr0s7o-harsh-jha23.vercel.app` is listed as unprotected; project-wide Vercel Authentication remains enabled. |
+| Deployment protection | **Passed:** only `maid-job-portal-p1yd8j27z-harsh-jha23.vercel.app` is listed as unprotected; project-wide Vercel Authentication remains enabled. |
 | Hosted restrictions | **Passed:** admin user management, reports, and evidence access return 403; OTP challenge and identity submission are blocked. Authenticated profile responses include `Cache-Control: private, no-store, max-age=0`. |
 
 The hosted worker and employer dashboards rendered the seeded account and job
