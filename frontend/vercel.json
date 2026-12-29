@@ -1,11 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "version": 2,
-  "routes": [
+  "rewrites": [
     {
-      "src": "/api/(.*)",
-      "dest": "${BACKEND_URL}/api/$1",
-      "env": ["BACKEND_URL"]
+      "source": "/api/:path*",
+      "destination": "https://maid-job-portal-api.onrender.com/api/:path*"
     }
   ],
   "headers": [

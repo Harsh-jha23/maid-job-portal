@@ -50,11 +50,13 @@ class DemoStaticSafetyTests(unittest.TestCase):
             with self.subTest(page=page):
                 self.assertEqual(self.inspect_page(page).file_inputs, 0)
 
-    def test_vercel_api_proxy_uses_backend_environment_variable(self):
+    def test_vercel_api_proxy_rewrites_to_the_demo_backend(self):
         config = json.loads((FRONTEND / "vercel.json").read_text(encoding="utf-8"))
-        api_route = next(route for route in config["routes"] if route["src"] == "/api/(.*)")
-        self.assertEqual(api_route["dest"], "${BACKEND_URL}/api/$1")
-        self.assertIn("BACKEND_URL", api_route["env"])
+        api_rewrite = next(rewrite for rewrite in config["rewrites"] if rewrite["source"] == "/api/:path*")
+        self.assertEqual(
+            api_rewrite["destination"],
+            "https://maid-job-portal-api.onrender.com/api/:path*",
+        )
 
 
 if __name__ == "__main__":
