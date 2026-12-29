@@ -2,14 +2,16 @@
 
 **Assessment date:** 2026-12-29<br>
 **Decision:** **NO-GO — not production-ready**<br>
-**Repository state reviewed:** `feat/portal-implementation`, previously pushed at `a7ad373`; draft PR #1 is open and unmerged.<br>
+**Repository state reviewed:** `feat/portal-implementation`; draft PR #1 is open and unmerged.<br>
 **Production target:** None supplied or available. No production URL, cloud deployment, production database, or real user accounts were accessed.
 
 This is an evidence-based release gate, not a penetration test, legal opinion, or certification. “Not tested” does not mean “passed.” All local account and restore checks used development or synthetic data; no real OTP was sent and no actual user records were inspected or included.
 
+**Follow-up:** The current workflow, image-scan, and deployment-control status is maintained in the [deployment report](deployment-report.md), which supersedes the older CI/image evidence below where they differ. No deployment or merge was performed.
+
 ## Executive decision
 
-The application has useful local functionality and meaningful backend security controls, but a production release cannot be approved. The image scan recorded in `docs/security-audit.md` reported one **critical** and multiple **high** findings in the locally built images; those findings have not been individually identified, triaged, or cleared. Sensitive identity evidence remains on local filesystem-backed storage without demonstrated production malware scanning, retention/deletion operations, or a production recovery exercise. The deployed service, HTTPS, cloud database, actual SMS delivery, and the complete role journeys have not been verified.
+The application has useful local functionality and meaningful backend security controls, but a production release cannot be approved. Initial local Scout scans reported one **Critical** and multiple **High** findings. Follow-up local ARM64 scans show no backend Critical/High findings; frontend scans still show 21 Highs in Scout and 9 Highs in Trivy, and the zlib advisory mapping remains unresolved. No published candidate digest has been scanned. Sensitive identity evidence remains on local filesystem-backed storage without demonstrated production malware scanning, retention/deletion operations, or a production recovery exercise. The deployed service, HTTPS, cloud database, actual SMS delivery, and the complete role journeys have not been verified.
 
 No critical or high issue is declared resolved by this assessment. Do not expose the application to public users or enable production OTP delivery until the critical/high release gates in this report and `docs/go-live-checklist.md` are closed with evidence.
 
@@ -72,9 +74,9 @@ The prior local admin browser session expired after a backend restart, which pre
 | Database backup and restore | **Synthetic isolated test passed** | `deploy/test-backup-restore.sh` encrypted/decrypted and restored synthetic data in disposable containers and checked synthetic evidence/Caddy archives. No production backup, OCI upload/read-back, scheduled job, or production-copy restore was tested. |
 | Session and CSRF security | **Local/test evidence** | Backend tests cover rotation, logout, role checks, suspension/session invalidation, and CSRF rejection. Local dev cookie was intentionally not Secure; production cookie flags are configured but were not observed over public HTTPS. Admin MFA is not implemented. |
 | Environment variables/secrets | **Configuration-only checks passed** | Compose rendered with synthetic placeholders and templates contain placeholders. Production secret provisioning, rotation, least-privilege, and secret-manager controls were not exercised. |
-| GitHub Actions | **Configuration reviewed; run result unverified** | CI and gated deployment workflows exist. Draft PR #1 is open. No green Actions run/check result was available to this assessment; hosted Testcontainers execution and artifact publication must be confirmed before merge. |
+| GitHub Actions | **Configuration changed; current checks unverified** | Earlier PR run [52389279468](https://github.com/Harsh-jha23/maid-job-portal/actions/runs/52389279468) passed on a prior feature SHA, but did not scan images or publish a main candidate. The workflow source now adds PR/main image scans and digest-bound deployment checks; it has not run on the current local changes. Hosted Testcontainers execution and artifact publication remain unverified. |
 | ARM64 Docker images | **Local build/smoke pass** | Backend and frontend images built for `linux/arm64`; executable/configuration smoke checks passed under emulation. This is not a production registry pull/deploy test. |
-| Image vulnerability status | **Release blocker** | Docker Scout's recorded scan reported vulnerable packages including one Critical and multiple High findings. The summary had unreconciled counts and no current per-CVE reachability/remediation evidence. Re-scan exact release digests with current data and clear findings before release. |
+| Image vulnerability status | **Release blocker** | Follow-up local Scout reports show frontend `0 Critical / 21 High` and backend `0 Critical / 0 High`; local Trivy reports frontend `0 Critical / 9 High` and backend `0 Critical / 0 High`. The zlib `CVE-2026-4738` mapping remains an open Critical disposition although rebuilt-image scans no longer report it. No published candidate digest exists. Resolve frontend Highs and zlib mapping, then scan exact candidate digests before release. |
 | Recovery/rollback documentation | **Static/local validation only** | Procedures and scripts exist; shell syntax and isolated restore smoke test passed. Systemd/cloud installation, actual rollback, production timers, credentials, alert delivery, RPO/RTO, and operator rehearsal were not verified. |
 
 ## Privacy and trust assessment
@@ -93,7 +95,7 @@ The prior local admin browser session expired after a backend restart, which pre
 
 | Severity | Finding | Required disposition |
 |---|---|---|
-| **Critical** | Recorded image scan includes a Critical finding; CVE identity, applicability, fix, and exact release-image status are not resolved. | Re-scan the exact immutable release images with current vulnerability data, triage every Critical/High, upgrade/rebuild or document a formally approved non-exploitable disposition, and publish evidence. No public release before clearance. |
+| **Critical** | The `CVE-2026-4738` zlib mapping is unreconciled with Alpine's GDAL advisory; follow-up Scout no longer reports it on the rebuilt image. | Reconcile the scanner/package mapping using upstream evidence and retain the disposition. Then scan exact immutable candidate digests with current vulnerability data and publish evidence. No public release before clearance. |
 | **High** | Identity evidence resides on local filesystem-backed storage; production encryption, malware scanning, retention/deletion, access review, and recovery are not proven. | Select and harden private evidence storage, implement scanning and lifecycle controls, define access/audit policy, and rehearse production-equivalent backup/restore without exposing real data. |
 | **High** | No production URL or environment exists in the evidence; the requested user journeys and public infrastructure have not been tested end-to-end. | Provision only within confirmed OCI Always Free limits; then run the synthetic/staff acceptance plan through the public HTTPS origin and production MySQL before any public launch. |
 | **High** | No approved Privacy Policy, Terms, retention schedule, complete account deletion flow, or grievance process is available. | Obtain jurisdiction-specific legal/privacy review, publish accurate policies, bind/version consent, implement deletion/retention, and provide accountable complaint handling. |

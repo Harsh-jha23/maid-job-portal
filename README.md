@@ -157,9 +157,9 @@ mvn -f backend/pom.xml verify
 ```
 
 Integration tests use Testcontainers and require a working Docker environment.
-The CI workflow also checks frontend JavaScript syntax and builds container
-images. See [docs/test-report.md](docs/test-report.md) for the latest recorded
-coverage and known test limitations.
+The CI workflow also checks frontend JavaScript syntax, builds ARM64 container
+images, and scans them for vulnerabilities. See [docs/test-report.md](docs/test-report.md)
+for the latest recorded coverage and known test limitations.
 
 ## Screenshots
 
@@ -171,9 +171,11 @@ include real phone numbers, addresses, identity evidence, or account details.
 
 Production deployment is manual and gated; documentation does not imply that
 cloud infrastructure is provisioned. Follow [deploy/README.md](deploy/README.md)
-and [docs/deployment.md](docs/deployment.md). OCI Always Free eligibility,
+and [docs/deployment-guide.md](docs/deployment-guide.md). OCI Always Free eligibility,
 capacity, private database access, server-only credentials, backup setup, and
 public HTTPS must be verified by an authorized operator before deployment.
+Use [docs/release-checklist.md](docs/release-checklist.md) for image-digest
+eligibility and pre-launch acceptance gates.
 
 Suggested real-API smoke workflow:
 

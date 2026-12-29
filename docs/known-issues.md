@@ -8,11 +8,7 @@ These are confirmed gaps or unverified areas from the current test/security asse
 
 ## Release blockers / high priority
 
-1. **Container image CVEs need triage and remediation.** Docker Scout 1.28.0 reported vulnerabilities in the locally built images:
-   - Web image (`caddy:2-alpine`, reported runtime 2.11.9): 15 vulnerable packages; severity buckets reported as 1 critical, 30 high, 15 medium, 1 low, and 7 unclassified.
-   - Backend image (`eclipse-temurin:21-jre`): one vulnerable `golang/stdlib` package with 4 high, 2 medium, and 1 low findings.
-
-   Scout marked the detected base tags current and did not suggest a newer web tag. Its web-image headline total did not reconcile with the displayed severity buckets. Findings were not suppressed. Re-scan with current vulnerability data, determine package/CVE reachability, and update/rebuild when fixes are available. Do not ship without an explicit risk decision.
+1. **Container image CVEs need triage and remediation.** Initial Docker Scout 1.28.0 results reported frontend `1 Critical / 30 High` and backend `4 High`. After local Dockerfile OS-package refreshes and ARM64 rebuilds, Scout reports frontend `0 Critical / 21 High` and backend `0 Critical / 0 High`; Trivy 0.77.0 reports frontend `0 Critical / 9 High` and backend `0 Critical / 0 High`. The original frontend Critical remains an open disposition because the zlib-to-GDAL advisory mapping has not been reconciled. Frontend Caddy Go-module High findings remain in both scanners, with different totals. These are local-image scans, not registry-candidate evidence; the new CI gate has not run on GitHub Actions. Do not ship until findings and the advisory mapping are reconciled on exact candidate digests and CI passes.
 
 2. **Evidence storage/recovery is not production-ready.** The current storage implementation writes to a local filesystem volume. The synthetic isolated encrypted backup/restore smoke test passed, but no production backup, OCI upload/read-back, or production-copy restore was performed. Production still needs a hardened private evidence-storage design, encryption/key management, backup protection, retention/deletion, malware scanning, and a production-equivalent recovery exercise.
 

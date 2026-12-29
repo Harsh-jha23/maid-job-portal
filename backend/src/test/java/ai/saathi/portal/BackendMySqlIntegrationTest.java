@@ -26,7 +26,7 @@ import org.testcontainers.mysql.MySQLContainer;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class BackendMySqlIntegrationTest {
     @Container
     static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
@@ -185,7 +185,9 @@ class BackendMySqlIntegrationTest {
         mockMvc.perform(get("/api/v1/health"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"))
-                .andExpect(jsonPath("$.service").value("saathi-backend"));
+                .andExpect(jsonPath("$.service").value("saathi-backend"))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                        .string("Cache-Control", "private, no-store, max-age=0"));
 
         mockMvc.perform(get("/actuator/health"))
                 .andExpect(status().isOk())

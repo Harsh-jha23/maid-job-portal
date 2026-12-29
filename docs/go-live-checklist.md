@@ -14,7 +14,7 @@
 - [ ] **High — Cloud budget/safety:** Confirm OCI Always Free eligibility, current capacity and quota before creating resources. Use only eligible resources. If unavailable, stop; do not enable paid services or accept charges.
 - [ ] **High — HTTPS and perimeter:** Verify DNS, trusted TLS certificate/hostname/renewal, HTTP-to-HTTPS redirect, Caddy static/API routing, headers, firewall/NSG, SSH restrictions, and that MySQL/backend ports are not public.
 - [ ] **High — Database:** Verify private HeatWave connectivity, CA/truststore and hostname validation, migration result, least-privilege runtime/backup users, and health/readiness from the deployed backend.
-- [ ] **High — GitHub Actions:** Confirm PR checks are green and integration tests execute rather than skip; verify ARM64 image build/smoke and immutable SHA tags; protect `main`; approve production environment reviewers and deployment secrets.
+- [ ] **High — GitHub Actions:** Confirm PR checks and integration tests pass; verify PR ARM64 image scans and fail-closed Trivy scans of the exact published `main` candidate digests; retain the run manifest, reports, SBOMs, and provenance; protect `main`; require the protected production environment and review approval.
 - [ ] **High — Recovery and operations:** Configure encrypted offsite backups, remote read-back/checksum, timers, alert delivery, age-key custody, and operator access. Complete isolated production-copy restore and rollback rehearsal. Record achieved recovery point/time.
 - [ ] **High — Support and grievances:** Publish monitored support/grievance contact, ownership, triage and safety escalation SLA, appeal path, and incident/privacy response contacts.
 
@@ -54,7 +54,7 @@
 - [ ] Environment variables come from approved secret custody; no populated `.env`, private keys, provider credentials or personal data in Git/CI artifacts.
 - [ ] Restore test uses an isolated target and synthetic or approved restricted backup copy; verify evidence artifacts, database, checksum, versions and cleanup.
 - [ ] Backup timer, offsite upload/read-back, retention, alert delivery, disk capacity and age-key recovery verified.
-- [ ] Rollback to prior immutable image SHA rehearsed without overwriting the only database or losing evidence; document operator and outcome.
+- [ ] Rollback to the prior immutable backend/frontend digest pair rehearsed without overwriting the only database or losing evidence; document operator and outcome.
 - [ ] Monitoring, incident response, access reviews, patch cadence, support/grievance ownership and cost/quota alerts are active.
 
 ## Commercial launch upgrades

@@ -28,6 +28,7 @@ spring:
       max-request-size: 6MB
 
 server:
+  port: ${PORT:8080}
   shutdown: graceful
   servlet:
     session:

@@ -281,7 +281,10 @@ recreate only the backend with the same image:
 
 ```bash
 cd /opt/saathi
-IMAGE_TAG="$(cat .current-release)" docker compose --project-name saathi-prod \
+set -a
+. ./.current-release
+set +a
+docker compose --project-name saathi-prod \
   --env-file .env.prod -f docker-compose.prod.yml up -d --no-build --force-recreate backend
 ```
 
@@ -334,17 +337,21 @@ The workflows only build/test containers and, when manually dispatched, copy
 application deployment files over SSH. They do **not** call the OCI API or
 provision infrastructure.
 
-1. Push to `main`. CI runs Maven `verify` (including Testcontainers/MySQL),
-   JavaScript syntax checks, builds both images for `linux/amd64` and
-   `linux/arm64` with Buildx, and smoke-tests the ARM64 Java/Caddy executables.
-   Only a passing push to `main` publishes
-   `ghcr.io/<owner>/<repo>/{backend,frontend}:<full-git-sha>`. There is no
-   `latest` production tag.
-2. In GitHub **Settings → Environments**, create `production`. Add required
-   reviewers and prevent self-review if the repository plan supports those
-   controls. GitHub Free/Pro/Team require-reviewer protection is limited to
-   public repositories; retain `workflow_dispatch` and restrict who can run
-   workflows if required reviewers are unavailable.
+1. A pull request builds both ARM64 images and scans them with Trivy. A push to
+   `main` builds multi-platform images, publishes SBOM/provenance attestations,
+   scans the exact registry digests for `linux/arm64`, and fails on any
+    Critical/High finding or scanner error. Trivy JSON, CycloneDX SBOMs, and a
+    candidate manifest are retained as the `release-candidate` artifact for 90
+    days. The image
+   digests are candidates only when the complete CI run succeeds.
+2. Protect `main`. In GitHub **Settings → Environments**, create `production`,
+   restrict deployments to protected branches, add at least one required
+    reviewer, and enable **Prevent self-review**. The workflow checks the
+    protected-branch/reviewer rules and prevention of self-review, and fails
+    closed if they are absent. GitHub Free/Pro/Team
+   required-reviewer protection is limited to public repositories; if this
+   repository's plan/visibility cannot provide it, stop and resolve that
+   prerequisite rather than bypassing the gate.
 3. Add environment variables `SERVER_HOST`, `SERVER_USER`, `SERVER_SSH_PORT`
    (normally `22`), and `PRODUCTION_URL` (for example
    `https://your-label.duckdns.org`).
@@ -353,17 +360,19 @@ provision infrastructure.
    Verify the server host-key fingerprint independently before saving it.
    Database, SMS, DuckDNS, truststore, and backup private-key values do not
    belong in GitHub.
-5. Ensure the deployment login has the `docker` and `saathi-deploy` groups,
-      can read `/opt/saathi/.env.prod`, and can pull the GHCR images.
+  5. Ensure the deployment login has the `docker` and `saathi-deploy` groups,
+     can read `/opt/saathi/.env.prod`, and can pull the GHCR images.
 6. Configure and verify the server's offsite backup and failure alert before
    deploying an existing release; the production workflow intentionally fails
    closed if backup storage is unavailable. The first release skips backup
    because there is no prior application data or persistent volumes.
-7. Use **Actions → Deploy production → Run workflow** and enter the full
-    40-character SHA of a successful `main` CI run. The job waits for production
-    environment approval where configured, takes encrypted DB/evidence/Caddy
-    backups for an existing release, deploys that exact SHA, then tests the
-    public origin.
+7. From a successful push-to-`main` CI run, copy its run ID and the exact
+   backend/frontend `sha256:` digests from its `release-candidate` artifact.
+   Use **Actions → Deploy production → Run workflow** and provide all three.
+   The workflow verifies the run, source branch, manifest and exact digest pair,
+    checks protected-branch/reviewer rules and prevention of self-review, then
+    takes encrypted DB/evidence/Caddy backups for an existing release, deploys
+    only those digest references, and tests the public origin.
 
 The workflow's public smoke checks verify HTTPS frontend/API health, HTTP→HTTPS
 redirect, secure HttpOnly session cookie, missing-CSRF rejection, and a
@@ -378,19 +387,16 @@ allows TCP 3306 only from `SaathiAppNSG`. Check that
 `/opt/saathi/secrets/mysql-ca-truststore.p12` and `mysql-ca.pem` are readable by
 the deployment group, then check `.env.prod` values carefully.
 
-The manual equivalent of the GitHub workflow is:
-
-```bash
-cd /opt/saathi
-if [[ -s .current-release ]]; then ./deploy/backup.sh; fi
-./deploy/deploy.sh <full-40-character-git-sha>
-docker compose --project-name saathi-prod --env-file .env.prod \
-  -f docker-compose.prod.yml ps
-```
-
-`deploy.sh` accepts only a full lowercase Git SHA, pulls only the two
-SHA-specific images, waits for backend and Caddy health, and records the
-successful and previous release. It does not rebuild images on the VM.
+Release deployment must go through **Actions → Deploy production** so the
+successful `main` run, retained reports, candidate manifest, exact digest pair,
+and protected-environment approval are checked before SSH deployment.
+`deploy/deploy.sh` is the host-side implementation invoked by that workflow;
+it validates digest syntax and pins pulls to `image@sha256:...`, but it does
+**not** independently verify GitHub run or scan-artifact provenance. Do not
+invoke it directly with an arbitrary digest as a substitute for the workflow.
+For routine inspection, use the Compose `ps` command from
+[`docs/incident-response.md`](../docs/incident-response.md). For an approved
+rollback, use the recorded previous digest pair:
 
 For a failed application release:
 
@@ -399,7 +405,7 @@ cd /opt/saathi
 ./deploy/rollback.sh
 ```
 
-Rollback changes the image SHA only. It does **not** reverse Flyway migrations
+Rollback restores the previous immutable image digest pair only. It does **not** reverse Flyway migrations
 or restore database/filesystem state. Review migration compatibility before
 deployment; do not roll back to an application version that cannot read the
 current schema. Restore a database backup only as a separate, deliberate

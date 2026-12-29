@@ -64,7 +64,7 @@ jobs:
         run: bash deploy/test-backup-restore.sh
 
   build-images:
-    name: Build/test images and publish main SHA tags
+    name: Build, scan, and publish release candidates
     needs:
       - backend-tests
       - frontend-checks
@@ -76,6 +76,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+      - name: Initialize scan report directory
+        run: mkdir -p scan-reports
       - name: Set lowercase GHCR image namespace
         id: image
         env:
@@ -95,6 +97,7 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Build and publish backend image
+        id: backend-image
         uses: docker/build-push-action@v7
         with:
           context: ./backend
@@ -108,6 +111,7 @@ jobs:
           sbom: true
           provenance: true
       - name: Build and publish frontend image
+        id: frontend-image
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -120,16 +124,185 @@ jobs:
           cache-to: type=gha,mode=max,scope=frontend
           sbom: true
           provenance: true
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+        with:
+          version: v0.77.0
+          cache: true
+      - name: Scan backend image and write JSON report
+        id: backend-report
+        continue-on-error: true
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.backend-image.outputs.digest }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE_NAMESPACE/backend:$IMAGE_TAG"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            image_ref="$IMAGE_NAMESPACE/backend@$IMAGE_DIGEST"
+          fi
+          trivy image --timeout 15m --platform linux/arm64 --scanners vuln \
+            --format json --output scan-reports/backend-trivy.json \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL "$image_ref"
+      - name: Generate backend CycloneDX SBOM
+        id: backend-sbom
+        continue-on-error: true
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.backend-image.outputs.digest }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE_NAMESPACE/backend:$IMAGE_TAG"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            image_ref="$IMAGE_NAMESPACE/backend@$IMAGE_DIGEST"
+          fi
+          trivy image --timeout 15m --platform linux/arm64 \
+            --format cyclonedx --output scan-reports/backend-sbom.cdx.json "$image_ref"
+      - name: Gate backend Critical and High findings
+        id: backend-gate
+        continue-on-error: true
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.backend-image.outputs.digest }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE_NAMESPACE/backend:$IMAGE_TAG"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            image_ref="$IMAGE_NAMESPACE/backend@$IMAGE_DIGEST"
+          fi
+          trivy image --timeout 15m --platform linux/arm64 --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 "$image_ref"
+      - name: Scan frontend image and write JSON report
+        id: frontend-report
+        continue-on-error: true
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.frontend-image.outputs.digest }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE_NAMESPACE/frontend:$IMAGE_TAG"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            image_ref="$IMAGE_NAMESPACE/frontend@$IMAGE_DIGEST"
+          fi
+          trivy image --timeout 15m --platform linux/arm64 --scanners vuln \
+            --format json --output scan-reports/frontend-trivy.json \
+            --severity UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL "$image_ref"
+      - name: Generate frontend CycloneDX SBOM
+        id: frontend-sbom
+        continue-on-error: true
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.frontend-image.outputs.digest }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE_NAMESPACE/frontend:$IMAGE_TAG"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            image_ref="$IMAGE_NAMESPACE/frontend@$IMAGE_DIGEST"
+          fi
+          trivy image --timeout 15m --platform linux/arm64 \
+            --format cyclonedx --output scan-reports/frontend-sbom.cdx.json "$image_ref"
+      - name: Gate frontend Critical and High findings
+        id: frontend-gate
+        continue-on-error: true
+        env:
+          IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
+          IMAGE_TAG: ${{ github.sha }}
+          IMAGE_DIGEST: ${{ steps.frontend-image.outputs.digest }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          image_ref="$IMAGE_NAMESPACE/frontend:$IMAGE_TAG"
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            image_ref="$IMAGE_NAMESPACE/frontend@$IMAGE_DIGEST"
+          fi
+          trivy image --timeout 15m --platform linux/arm64 --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 "$image_ref"
+      - name: Record main-branch candidate metadata
+        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          REPOSITORY: ${{ github.repository }}
+          SOURCE_SHA: ${{ github.sha }}
+          BACKEND_DIGEST: ${{ steps.backend-image.outputs.digest }}
+          FRONTEND_DIGEST: ${{ steps.frontend-image.outputs.digest }}
+        run: |
+          jq -n \
+            --arg repository "$REPOSITORY" \
+            --arg source_sha "$SOURCE_SHA" \
+            --arg source_ref "refs/heads/main" \
+            --arg backend_digest "$BACKEND_DIGEST" \
+            --arg frontend_digest "$FRONTEND_DIGEST" \
+            --arg platform "linux/arm64" \
+            '{schema_version: 1, repository: $repository, source_sha: $source_sha,
+              source_ref: $source_ref, backend_digest: $backend_digest,
+              frontend_digest: $frontend_digest, scanned_platform: $platform}' \
+            > scan-reports/release-manifest.json
+      - name: Retain scan reports and candidate manifest
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-candidate
+          path: scan-reports/
+          if-no-files-found: error
+          retention-days: 90
+      - name: Enforce image vulnerability gate
+        if: always()
+        env:
+          BACKEND_REPORT: ${{ steps.backend-report.outcome }}
+          BACKEND_GATE: ${{ steps.backend-gate.outcome }}
+          FRONTEND_REPORT: ${{ steps.frontend-report.outcome }}
+          FRONTEND_GATE: ${{ steps.frontend-gate.outcome }}
+          BACKEND_SBOM: ${{ steps.backend-sbom.outcome }}
+          FRONTEND_SBOM: ${{ steps.frontend-sbom.outcome }}
+        run: |
+          set -euo pipefail
+          for report in \
+            scan-reports/backend-trivy.json \
+            scan-reports/frontend-trivy.json \
+            scan-reports/backend-sbom.cdx.json \
+            scan-reports/frontend-sbom.cdx.json; do
+            [[ -s "$report" ]] || {
+              echo "Required scan/SBOM artifact is missing or empty: $report" >&2
+              exit 1
+            }
+          done
+          for report in scan-reports/backend-trivy.json scan-reports/frontend-trivy.json; do
+            jq -e 'has("SchemaVersion") and has("ArtifactName")' "$report" >/dev/null
+          done
+          for report in scan-reports/backend-sbom.cdx.json scan-reports/frontend-sbom.cdx.json; do
+            jq -e '.bomFormat == "CycloneDX"' "$report" >/dev/null
+          done
+          if [[ "$BACKEND_REPORT" != success || "$BACKEND_GATE" != success \
+             || "$FRONTEND_REPORT" != success || "$FRONTEND_GATE" != success \
+             || "$BACKEND_SBOM" != success || "$FRONTEND_SBOM" != success ]]; then
+            echo "Image scan/SBOM generation failed or at least one Critical/High vulnerability was found. See the retained artifacts." >&2
+            exit 1
+          fi
       - name: Smoke-test ARM64 image executables
         env:
           IMAGE_NAMESPACE: ${{ steps.image.outputs.namespace }}
           IMAGE_TAG: ${{ github.sha }}
+          BACKEND_DIGEST: ${{ steps.backend-image.outputs.digest }}
+          FRONTEND_DIGEST: ${{ steps.frontend-image.outputs.digest }}
         run: |
+          backend_ref="$IMAGE_NAMESPACE/backend:$IMAGE_TAG"
+          frontend_ref="$IMAGE_NAMESPACE/frontend:$IMAGE_TAG"
           if [[ "$GITHUB_EVENT_NAME" == "push" ]]; then
-            docker pull --platform linux/arm64 "$IMAGE_NAMESPACE/backend:$IMAGE_TAG"
-            docker pull --platform linux/arm64 "$IMAGE_NAMESPACE/frontend:$IMAGE_TAG"
+            backend_ref="$IMAGE_NAMESPACE/backend@$BACKEND_DIGEST"
+            frontend_ref="$IMAGE_NAMESPACE/frontend@$FRONTEND_DIGEST"
+            docker pull --platform linux/arm64 "$backend_ref"
+            docker pull --platform linux/arm64 "$frontend_ref"
           fi
           docker run --rm --platform linux/arm64 \
-            --entrypoint java "$IMAGE_NAMESPACE/backend:$IMAGE_TAG" -version
+            --entrypoint java "$backend_ref" -version
           docker run --rm --platform linux/arm64 \
-            --entrypoint caddy "$IMAGE_NAMESPACE/frontend:$IMAGE_TAG" version
+            --entrypoint caddy "$frontend_ref" version

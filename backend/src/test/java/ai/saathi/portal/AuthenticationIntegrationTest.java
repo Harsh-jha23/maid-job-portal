@@ -54,7 +54,7 @@ import ai.saathi.portal.testing.CapturingOtpProvider;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Testcontainers(disabledWithoutDocker = true)
+@Testcontainers
 class AuthenticationIntegrationTest {
     private static final AtomicInteger PHONE_COUNTER = new AtomicInteger(1000);
     private static final AtomicInteger ADDRESS_COUNTER = new AtomicInteger(10);

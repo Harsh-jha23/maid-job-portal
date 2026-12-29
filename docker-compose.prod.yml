@@ -1,6 +1,6 @@
 services:
   backend:
-    image: ${GHCR_IMAGE_NAMESPACE:?Set GHCR_IMAGE_NAMESPACE to ghcr.io/owner/repository}/backend:${IMAGE_TAG:?Set IMAGE_TAG to an immutable Git commit SHA}
+    image: ${GHCR_IMAGE_NAMESPACE:?Set GHCR_IMAGE_NAMESPACE to ghcr.io/owner/repository}/backend@${BACKEND_DIGEST:?Set BACKEND_DIGEST to the verified sha256 image digest}
     restart: unless-stopped
     environment:
       SPRING_PROFILES_ACTIVE: prod
@@ -53,7 +53,7 @@ services:
       - ALL
 
   caddy:
-    image: ${GHCR_IMAGE_NAMESPACE:?Set GHCR_IMAGE_NAMESPACE to ghcr.io/owner/repository}/frontend:${IMAGE_TAG:?Set IMAGE_TAG to an immutable Git commit SHA}
+    image: ${GHCR_IMAGE_NAMESPACE:?Set GHCR_IMAGE_NAMESPACE to ghcr.io/owner/repository}/frontend@${FRONTEND_DIGEST:?Set FRONTEND_DIGEST to the verified sha256 image digest}
     restart: unless-stopped
     user: "10001:10001"
     environment:

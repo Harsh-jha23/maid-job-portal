@@ -28,11 +28,7 @@ const roleLinks = {
   ],
   admin: [
     ["Overview", "/admin-dashboard.html"],
-    ["Users", "/admin-users.html"],
-    ["Job moderation", "/admin-job-moderation.html"],
     ["Verification", "/admin-verification-review.html"],
-    ["Reports", "/admin-reports.html"],
-    ["Account security", "/account-security.html?role=admin"],
   ],
 };
 
@@ -62,7 +58,7 @@ function mountHeader() {
         <nav class="primary-nav" id="primary-navigation" aria-label="Main navigation">${publicNav}</nav>
         <div class="header-actions">
           <a class="login-link" href="/worker-login.html">Sign in</a>
-          <a class="btn btn-primary" href="/employer-register.html">Hire a helper</a>
+          <a class="btn btn-primary" href="/employer-login.html">Employer demo</a>
           <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-navigation" aria-label="Open navigation menu">☰</button>
         </div>
       </div>
@@ -132,7 +128,7 @@ function mountFooter() {
             <p class="footer-description">A more respectful way for households and domestic workers to find the right fit.</p>
           </div>
           <div><h2>Explore</h2><div class="footer-links"><a href="/jobs.html">Find work</a><a href="/how-it-works.html">How it works</a><a href="/about.html">About Saathi</a></div></div>
-          <div><h2>Get started</h2><div class="footer-links"><a href="/worker-register.html">Join as a worker</a><a href="/employer-register.html">Hire a helper</a><a href="/contact.html">Contact</a></div></div>
+          <div><h2>Public demo</h2><div class="footer-links"><a href="/worker-login.html">Worker sign in</a><a href="/employer-login.html">Employer sign in</a><a href="/contact.html">Contact</a></div></div>
         </div>
         <div class="footer-bottom"><span>© ${new Date().getFullYear()} Saathi</span><span>Privacy-minded by design · Never share a full home address publicly</span></div>
       </div>

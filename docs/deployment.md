@@ -138,12 +138,13 @@ Do not use `down -v` on a stack containing data you need.
 
 The current target is Ubuntu ARM64 on `VM.Standard.A1.Flex`, with MySQL HeatWave
 Always Free in the home region, private database networking, DuckDNS or a custom
-domain, Caddy automatic HTTPS, GHCR SHA-tagged ARM64 images, and a manually
-approved GitHub Actions deployment. Follow the step-by-step account, Console,
-network, database, DNS, VM, credential, CI/CD, backup, rollback, and acceptance
-instructions in [`deploy/README.md`](../deploy/README.md). It supersedes earlier
-Oracle Linux/source-build notes; production images are built and tested by CI,
-not rebuilt on the VM.
+domain, Caddy automatic HTTPS, and a manually approved GitHub Actions
+deployment. Production images are scanned and deployed by immutable registry
+digest, not by a mutable tag or Git SHA. Follow the account, Console, network,
+database, DNS, VM, credential, CI/CD, backup, rollback, and acceptance
+instructions in [`deploy/README.md`](../deploy/README.md) and
+[`deployment-guide.md`](deployment-guide.md). No infrastructure is provisioned
+by CI.
 
 ## Spring profiles
 

@@ -7,11 +7,14 @@ COMPOSE_FILE="$APP_DIR/docker-compose.prod.yml"
 CURRENT_FILE="$APP_DIR/.current-release"
 PREVIOUS_FILE="$APP_DIR/.previous-release"
 
-if [[ "$#" -ne 1 || ! "$1" =~ ^[0-9a-f]{40}$ ]]; then
-  echo "Usage: $0 <40-character-lowercase-git-commit-sha>" >&2
+if [[ "$#" -ne 3 || ! "$1" =~ ^sha256:[0-9a-f]{64}$ || ! "$2" =~ ^sha256:[0-9a-f]{64}$ \
+   || ! "$3" =~ ^ghcr\.io/[a-z0-9._-]+/[a-z0-9._/-]+$ ]]; then
+  echo "Usage: $0 <backend sha256 digest> <frontend sha256 digest> <ghcr image namespace>" >&2
   exit 2
 fi
-release_sha="$1"
+backend_digest="$1"
+frontend_digest="$2"
+image_namespace="$3"
 notify_on_failure() {
   local status="$?"
   trap - EXIT
@@ -37,7 +40,9 @@ if ! flock -n 9; then
 fi
 
 cd "$APP_DIR"
-export IMAGE_TAG="$release_sha"
+export GHCR_IMAGE_NAMESPACE="$image_namespace"
+export BACKEND_DIGEST="$backend_digest"
+export FRONTEND_DIGEST="$frontend_digest"
 compose=(docker compose --project-name saathi-prod --env-file "$ENV_FILE" -f "$COMPOSE_FILE")
 "${compose[@]}" config --quiet
 "${compose[@]}" pull backend caddy
@@ -67,14 +72,17 @@ done
 if [[ "$healthy" != "true" ]]; then
   "${compose[@]}" ps
   "${compose[@]}" logs --tail=100 backend caddy >&2 || true
-  echo "Release $release_sha did not become healthy. Run deploy/rollback.sh if a prior release exists." >&2
+  echo "Release backend=$backend_digest frontend=$frontend_digest did not become healthy. Run deploy/rollback.sh if a prior release exists." >&2
   exit 1
 fi
 
 if [[ -s "$CURRENT_FILE" ]]; then
   install -m 0640 "$CURRENT_FILE" "$PREVIOUS_FILE"
 fi
-printf '%s\n' "$release_sha" > "$CURRENT_FILE"
-chmod 0640 "$CURRENT_FILE"
-chgrp saathi-deploy "$CURRENT_FILE"
-echo "Release $release_sha is healthy. Previous release: $(cat "$PREVIOUS_FILE" 2>/dev/null || echo none)."
+release_tmp="$(mktemp "$APP_DIR/.current-release.XXXXXX")"
+printf 'GHCR_IMAGE_NAMESPACE=%s\nBACKEND_DIGEST=%s\nFRONTEND_DIGEST=%s\n' \
+  "$image_namespace" "$backend_digest" "$frontend_digest" > "$release_tmp"
+chmod 0640 "$release_tmp"
+chgrp saathi-deploy "$release_tmp"
+mv -f "$release_tmp" "$CURRENT_FILE"
+echo "Release backend=$backend_digest frontend=$frontend_digest is healthy. Previous release: $(cat "$PREVIOUS_FILE" 2>/dev/null || echo none)."

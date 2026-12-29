@@ -4,28 +4,12 @@
 <body data-page="worker-verification" data-role="worker">
   <div data-site-header></div><div data-role-nav></div>
   <main id="main-content" class="page-main container">
-    <header class="page-heading"><div><span class="eyebrow">Worker workspace</span><h1>Verification</h1><p>Phone checks and identity review are separate. Identity review is optional and requires your consent.</p></div></header>
+    <header class="page-heading"><div><span class="eyebrow">Worker workspace</span><h1>Verification</h1><p>This public demo uses a synthetic verification request. Phone OTP and all file uploads are disabled.</p></div></header>
+    <section class="notice-card mb-20"><h3>Demo-only verification</h3><p>The pending request shown here contains no identity evidence. Review decisions are a product walkthrough only. Never upload real identity documents or enter personal identifiers.</p></section>
     <div class="grid-2">
-      <section class="card"><div class="card-header"><h2>Phone number</h2><span class="status-badge status-badge--neutral" data-phone-status>Checking status…</span></div><p>A one-time code confirms access to your account phone number. It does not verify identity.</p>
-        <form data-form="phone-verification" novalidate><div class="field"><label for="verification-phone">Account phone number</label><input id="verification-phone" name="phoneNumber" type="tel" autocomplete="tel" required><span class="field-error" aria-live="polite"></span></div><div class="form-actions"><button class="btn btn-secondary" type="submit">Send verification code</button></div><p class="field-hint" data-phone-code-hint aria-live="polite"></p><div data-phone-code-step hidden><div class="field"><label for="verification-code">One-time code</label><input id="verification-code" name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" disabled><span class="field-error" aria-live="polite"></span></div><button class="btn btn-primary" type="button" data-confirm-phone-code>Confirm phone</button></div></form>
-      </section>
-      <section class="card"><div class="card-header"><h2>Identity verification</h2><span class="status-badge status-badge--neutral" data-identity-status>Loading…</span></div><p>Identity review is a separate, optional process. You can remove uploaded evidence while it is under review.</p><div data-identity-history></div></section>
+      <section class="card"><div class="card-header"><h2>Phone number</h2><span class="status-badge status-badge--neutral" data-phone-status>Checking status…</span></div><p>Seeded demo accounts are marked as phone-verified for demonstration. No code is sent and no SMS provider is configured.</p></section>
+      <section class="card"><div class="card-header"><h2>Identity verification</h2><span class="status-badge status-badge--neutral" data-identity-status>Loading…</span></div><p>Only a synthetic request is shown.</p><div data-identity-history></div></section>
     </div>
-    <section class="section section--bottomless"><div class="form-layout">
-      <form class="form-card" data-form="identity-verification" novalidate>
-        <span class="eyebrow">Optional identity review</span><h2>Request identity verification</h2>
-        <p class="muted">State why you are requesting verification. Only upload evidence that the reviewer has explicitly requested.</p>
-        <div class="field"><label for="identity-purpose">Purpose of verification</label><textarea id="identity-purpose" name="purpose" minlength="10" maxlength="500" required></textarea><span class="field-error" aria-live="polite"></span></div>
-        <label class="checkbox-row mt-18"><input type="checkbox" name="consent" required><span>I understand the purpose and consent to submit a verification request.</span></label>
-        <div class="form-actions"><button class="btn btn-primary" type="submit">Submit request</button></div>
-      </form>
-      <form class="card" data-form="verification-evidence" novalidate hidden>
-        <h2>Upload requested evidence</h2><p class="muted small">PDF, JPEG or PNG only; maximum 5 MB. Files are private and cannot be opened through a public URL.</p>
-        <div class="field"><label for="verification-file">Evidence file</label><input id="verification-file" name="file" type="file" accept="application/pdf,image/jpeg,image/png" required></div>
-        <div class="form-actions"><button class="btn btn-secondary" type="submit">Upload privately</button></div>
-      </form>
-    </div></section>
-    <section class="notice-card"><h3>Data minimization</h3><p>Do not submit Aadhaar numbers or other sensitive identifiers unless an approved verification policy specifically requires them.</p></section>
   </main><div data-site-footer></div>
 </body>
 </html>

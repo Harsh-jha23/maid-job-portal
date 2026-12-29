@@ -25,7 +25,10 @@ sudo journalctl -u saathi-backup.service --since today
 sudo journalctl -u saathi-notify@backup.service --since today
 sudo journalctl -t saathi-monitor --since today
 cd /opt/saathi
-IMAGE_TAG="$(cat .current-release)" docker compose --project-name saathi-prod \
+set -a
+. ./.current-release
+set +a
+docker compose --project-name saathi-prod \
   --env-file .env.prod -f docker-compose.prod.yml ps
 docker logs --tail=100 saathi-prod-backend-1
 ```
@@ -42,8 +45,9 @@ them. Logs are bounded and may not retain an old event.
   certificate state. Preserve SSH access; do not open SSH globally.
 - Check backend health and private HeatWave reachability/TLS. Do not expose
   backend port 8080 or database port 3306 to the internet.
-- If caused by a release, use `deploy/rollback.sh` with the approved prior SHA,
-  then repeat the public HTTPS, API health, cookie, and CSRF smoke checks.
+- If caused by a release, use `deploy/rollback.sh` to restore the previous
+  approved image digest pair, then repeat the public HTTPS, API health, cookie,
+  and CSRF smoke checks.
 - Escalate unresolved Oracle service/capacity incidents to the account owner.
 
 ### Failed backup or restore alert

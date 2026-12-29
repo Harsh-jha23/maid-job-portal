@@ -57,7 +57,8 @@ public class SecurityConfig {
             UserAccountRepository userAccountRepository,
             SecurityContextRepository securityContextRepository,
             HttpSessionCsrfTokenRepository csrfTokenRepository,
-            @Value("${app.openapi.enabled:false}") boolean openApiEnabled) throws Exception {
+            @Value("${app.openapi.enabled:false}") boolean openApiEnabled,
+            @Value("${app.demo.mode:false}") boolean demoMode) throws Exception {
         http
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokenRepository))
                 .securityContext(context -> context
@@ -68,28 +69,65 @@ public class SecurityConfig {
                         .sessionFixation(fixation -> fixation.changeSessionId()))
                 .authorizeHttpRequests(authorize -> {
                     authorize
-                            .dispatcherTypeMatchers(FORWARD, ERROR).permitAll()
+                            .dispatcherTypeMatchers(FORWARD, ERROR).permitAll();
+                    authorize
                             .requestMatchers(HttpMethod.GET,
                                     "/api/v1/health",
                                     "/api/v1/auth/csrf",
                                     "/actuator/health",
                                     "/actuator/health/**").permitAll()
-                            .requestMatchers(HttpMethod.POST,
-                                    "/api/v1/auth/otp-challenges",
-                                    "/api/v1/auth/otp-challenges/*/verify",
-                                    "/api/v1/auth/worker-registrations",
-                                    "/api/v1/auth/employer-registrations",
-                                    "/api/v1/auth/sessions",
-                                    "/api/v1/auth/password-recovery").permitAll()
+                            .requestMatchers(HttpMethod.POST, "/api/v1/auth/sessions").permitAll()
                             .requestMatchers(HttpMethod.GET, "/api/v1/jobs/**").permitAll();
+                    if (!demoMode) {
+                        authorize
+                                .requestMatchers(HttpMethod.POST,
+                                        "/api/v1/auth/otp-challenges",
+                                        "/api/v1/auth/otp-challenges/*/verify",
+                                        "/api/v1/auth/worker-registrations",
+                                        "/api/v1/auth/employer-registrations",
+                                        "/api/v1/auth/password-recovery")
+                                .permitAll();
+                    }
                     authorize.requestMatchers(HttpMethod.GET, "/api/v1/private-files/*").permitAll();
+                    if (demoMode) {
+                        authorize
+                                .requestMatchers("/api/v1/phone-verification/**").denyAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/identity-verifications")
+                                .denyAll()
+                                .requestMatchers(HttpMethod.POST, "/api/v1/identity-verifications/*/evidence")
+                                .denyAll()
+                                .requestMatchers(HttpMethod.DELETE, "/api/v1/identity-verifications/*/evidence/*")
+                                .denyAll()
+                                .requestMatchers(HttpMethod.PUT, "/api/v1/worker/profile/photo")
+                                .denyAll()
+                                .requestMatchers(HttpMethod.POST,
+                                        "/api/v1/auth/otp-challenges",
+                                        "/api/v1/auth/otp-challenges/*/verify",
+                                        "/api/v1/auth/worker-registrations",
+                                        "/api/v1/auth/employer-registrations",
+                                        "/api/v1/auth/password-recovery")
+                                .denyAll();
+                    }
                     if (openApiEnabled) {
                         authorize.requestMatchers("/api-docs/**").permitAll();
                     } else {
                         authorize.requestMatchers("/api-docs/**").denyAll();
                     }
+                    if (demoMode) {
+                        authorize
+                                .requestMatchers(HttpMethod.GET,
+                                        "/api/v1/admin/statistics",
+                                        "/api/v1/admin/verification-requests",
+                                        "/api/v1/admin/verification-requests/history/*")
+                                .hasRole("ADMIN")
+                                .requestMatchers(HttpMethod.POST,
+                                        "/api/v1/admin/verification-requests/*/decision")
+                                .hasRole("ADMIN")
+                                .requestMatchers("/api/v1/admin/**").denyAll();
+                    } else {
+                        authorize.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
+                    }
                     authorize
-                            .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
                             .requestMatchers("/api/v1/worker/**").hasRole("WORKER")
                             .requestMatchers("/api/v1/employer/**").hasRole("EMPLOYER")
                             .anyRequest().authenticated();
