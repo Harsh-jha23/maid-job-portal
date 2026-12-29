@@ -20,40 +20,19 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.mysql.MySQLContainer;
 
 import tools.jackson.databind.json.JsonMapper;
 
 import ai.saathi.portal.config.DemoDataInitializer;
 
 @SpringBootTest(properties = {
-        "app.security.otp-pepper=demo-test-only-otp-pepper-value-for-tests",
         "app.demo.seed-enabled=true"
 })
 @AutoConfigureMockMvc
 @ActiveProfiles("demo")
-@Testcontainers
 class DemoDeploymentIntegrationTest {
-    @Container
-    static final MySQLContainer MYSQL = new MySQLContainer("mysql:8.4")
-            .withDatabaseName("saathi_demo_test")
-            .withUsername("saathi_demo_test")
-            .withPassword("saathi_demo_test_password");
-
-    @DynamicPropertySource
-    static void databaseProperties(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", MYSQL::getJdbcUrl);
-        registry.add("spring.datasource.username", MYSQL::getUsername);
-        registry.add("spring.datasource.password", MYSQL::getPassword);
-        registry.add("spring.datasource.driver-class-name", () -> "com.mysql.cj.jdbc.Driver");
-    }
-
     @Autowired
     private MockMvc mockMvc;
 

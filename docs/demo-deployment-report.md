@@ -1,120 +1,76 @@
 # Public Demo Deployment Report
 
 **Assessment date:** 2026-12-29
-
 **Status:** Not deployed — no public URL is available.
 
 ## Summary
 
-The demo configuration and local release checks are in place, but the public
-demo is **not ready to announce**. Local code, integration, migration, frontend
-static-safety, and backend-image vulnerability checks passed. The existing
-Vercel project is configured to serve `frontend/`, but no new deployment was
-made and Vercel login protection remains enabled. No Render service has been
-created. The existing TiDB Starter cluster was updated for the demo: its
-allow-all firewall rule was replaced with Render's published Singapore
-geofeed ranges (`74.220.52.0/24`, `74.220.60.0/24`, and
-`131.149.160.0/24`), and an empty `saathi_demo` schema was created. These
-regional ranges are shared; compare them with the actual service-specific
-outbound list after creating Render. No application JDBC connection, cloud
-migration, or seeded write has been verified.
+The demo is configured to run with an isolated H2 in-memory database. It does
+not use TiDB, MySQL, another external database, or paid infrastructure. The
+existing production datasource and deployment workflow are unchanged.
 
-The TiDB overview still showed Free spend, 0 RU, and 0 MiB row/columnar
-storage after the schema creation. The saved spending limit remains
-**unverified**; no billing, payment, plan, or cluster settings were changed.
+Local validation is passing, including the demo-profile REST/security workflow
+and frontend safety checks. No Render service has been created and no new Vercel
+deployment has been published. The Vercel project root is set to `frontend/`;
+its existing deployment protection and public accessibility must be checked
+before the demo can be announced.
 
-The demo path is separate from the production deployment workflow. The Render
-Blueprint uses the free plan, Singapore region, and automatic deploys disabled.
-No production workflow was invoked; pre-existing production-workflow changes
-in the working tree were preserved.
+The Render Blueprint on `feat/portal-implementation` describes a Docker web
+service on the Free plan in Singapore, with automatic deploys disabled and a
+readiness health check. This file is configuration only; it is not evidence
+that a hosted service exists or is healthy.
 
-## Verification results
+## Local verification
 
 | Area | Result |
 |---|---|
-| Maven verification | **Passed:** 35 tests, 0 failures, 0 errors, 0 skipped |
-| Authentication tests | 26 passed |
-| MySQL integration tests | 5 passed on MySQL 8.4 using Testcontainers |
-| Demo integration | 1 passed: seeded worker/employer journeys, restricted admin verification review, session/CSRF behavior, API no-store headers, and blocked OTP, registration, identity-evidence, profile-photo, admin-evidence, user-management, and report paths |
-| Security primitive tests | 3 passed |
-| Flyway | All 7 migrations applied successfully to local MySQL 8.4 |
-| Frontend static-safety tests | **Passed:** 3 tests for hidden demo-only flows, visible upload controls, and the Vercel API proxy |
-| Frontend JavaScript | All 7 shipped JS modules pass `node --check` |
-| Configuration | Vercel JSON parsed; Vercel root directory set to `frontend/`; Render Blueprint specifies Free/Singapore with auto-deploy disabled |
-| Hosted/browser acceptance | **Not run:** no new Render/Vercel deployment or public demo URL exists |
-| TiDB TLS/JDBC/migration acceptance | **Not run:** endpoint is identified and `saathi_demo` exists, but deployment credentials are still being prepared |
+| Backend Maven verification | **Passed:** 4 tests, 0 failures, 0 errors. Command excluded `AuthenticationIntegrationTest` and `BackendMySqlIntegrationTest`; this is not a full backend-suite result. |
+| Demo REST/security workflow | **Passed:** seeded worker and employer journeys, job search and posting, restricted admin verification walkthrough, role restrictions, CSRF/session behavior, and blocked OTP and identity-document paths. |
+| Security primitive tests | **Passed:** 3 tests. |
+| Frontend static-safety tests | **Passed:** 3 tests covering hidden/disabled demo flows and the API proxy. |
+| Frontend JavaScript | **Passed:** all 7 shipped JavaScript modules pass `node --check`. |
+| Backend Docker image | Built locally for Linux AMD64. Hosted startup has not been verified. |
+| Hosted/browser acceptance | **Not run:** no Render service or public Vercel deployment exists. |
 
-The demo test verifies that OTP delivery, account registration, and password
-recovery are blocked in demo mode. The visible registration, recovery, OTP, and
-identity-upload entry points are removed or hidden in the static demo pages.
-The frontend landing page identifies all demo accounts as synthetic and warns
-visitors not to enter personal or identity information.
+## Demo configuration and safeguards
 
-## Backend image scan
+- The `demo` Spring profile uses `jdbc:h2:mem:saathi_demo` with Hibernate
+  `create-drop`; Flyway is disabled only for this profile.
+- H2 is in-memory. **All demo-created data resets when the backend restarts or
+  redeploys.** The seeded synthetic accounts and sample records are recreated
+  at startup.
+- Demo logins:
 
-The Render-target backend was built locally from `backend/Dockerfile` for
-`linux/amd64`. The image was scanned without vulnerability suppressions or
-ignore rules.
+  | Role | Phone | Password |
+  |---|---|---|
+  | Worker | `+15550100101` | `WorkerDemo#2027` |
+  | Employer | `+15550100102` | `EmployerDemo#2027` |
+  | Restricted admin | `+15550100103` | `AdminDemo#2027` |
 
-- Image: `saathi-demo-backend:local`
-- Local image ID: `sha256:290fd2774687c70776f3b3cca703614ee5b1c276cc692c43dfd9a7139a437ffe`
-- Platform: `linux/amd64`
-- Trivy 0.77.0: 0 Critical, 0 High, 47 Medium, 13 Low
-- Docker Scout 1.28.0: 27 findings across 13 packages; the Critical/High gate
-  returned no findings.
-- Scan evidence is local at
-  `%LOCALAPPDATA%\Temp\opencode\maid-job-portal-scans-20261229\`:
-  `trivy.json` and `scout.sarif.json`.
+- OTP/SMS, registration, password recovery, real identity-document submission,
+  and worker photo uploads are disabled.
+- Admin access is limited to aggregate statistics and a synthetic verification
+  walkthrough. Evidence access, account management, reports, and other
+  administrative routes are denied.
+- Session authentication, CSRF protections, role authorization, secure session
+  cookies, and non-cacheable API responses remain enabled.
+- The frontend uses relative `/api/v1` paths and has a same-origin API proxy
+  configuration. The production backend profile and production workflow have
+  not been changed.
+- Never enter personal, financial, or identity information in this demo.
 
-The two scanners report different total findings; both report no Critical or
-High findings for this image. The final image contains Ubuntu `zlib1g` 1.3.dfsg;
-neither final backend scan reported a zlib vulnerability.
+## Remaining work before announcing a public URL
 
-## Frontend artifact and zlib disposition
+1. Commit and push only the reviewed demo changes on `feat/portal-implementation`;
+   preserve `saathi-frontend.zip`, caches, and all secret/environment files.
+2. Create the Render Free service from the feature branch and confirm the demo
+   profile, startup logs, readiness endpoint, and REST responses.
+3. Configure the Vercel frontend proxy to the actual Render service URL, deploy
+   from `frontend/`, and confirm that visitors are not blocked by deployment
+   protection.
+4. Run hosted worker, employer, and restricted-admin flows, including session
+   cookies, CSRF, role restrictions, non-cacheable responses, and disabled
+   OTP/document-upload paths.
+5. Record only verified HTTPS URLs and results here after those checks pass.
 
-Vercel serves the existing HTML/CSS/vanilla-JavaScript frontend as static files.
-It does not use the frontend's prior Caddy Docker image. There is no
-`package.json`, JavaScript lockfile, bundler, or third-party UI dependency in
-the frontend tree. Therefore, the earlier vulnerability reports for the
-frontend container are not scans of the artifact that Vercel would serve and
-are not being carried over as static-site findings.
-
-The earlier frontend-container SBOM records Alpine `zlib 1.4-r0`. Alpine's
-tracker lists that package version as fixed for `CVE-2026-4738`, while the
-advisory description references GDAL code. That package/advisory applicability
-mismatch remains unreconciled. No finding was suppressed: this status is
-documented as a discrepancy for the obsolete frontend container, not as a
-finding in the Vercel static artifact.
-
-## Demo safeguards
-
-- Synthetic worker, employer, and restricted-admin accounts and records are
-  seeded by the demo profile.
-- OTP/SMS, registration, password recovery, identity-document submission, and
-  worker photo uploads are disabled.
-- Demo admin access is limited to aggregate statistics and the synthetic
-  verification walkthrough. Admin evidence access, account management, reports,
-  moderation, and other administrative routes are denied.
-- API responses are marked non-cacheable; the Vercel proxy is same-origin and
-  the frontend continues to use relative `/api/v1` paths.
-- The Render service uses `PORT`, readiness health checks, and the `demo`
-  Spring profile.
-- The TiDB datasource configuration requests certificate and hostname
-  verification (`sslMode=VERIFY_IDENTITY`) and TLS 1.2 or 1.3. Those settings
-  have not been tested through the application against the live TiDB cluster.
-
-## Remaining blockers before deployment
-
-1. Finish preparing the ignored `backend/.env.render` deployment-only secrets;
-   never add that file or its values to Git or this report.
-2. Create the Free Render service, compare its dashboard-reported outbound IPs
-   with the TiDB Singapore allowlist, and narrow/update the rules if needed.
-3. Verify the JDBC/TLS connection and all Flyway migrations against the existing
-   Starter cluster, then check spend/quota. Keep paid usage disabled.
-4. Configure Vercel `BACKEND_URL`, deploy the feature-branch demo, and expose
-   it publicly only after hosted checks pass.
-5. Verify the public site, login/session/CSRF behavior, worker and employer
-   journeys, restricted-admin walkthrough, non-cacheable API responses, health
-   check, and disabled OTP/document flows before publishing a URL.
-
-Until those checks pass, there is no public demo URL to report.
+Until then, there is no public demo URL to report.

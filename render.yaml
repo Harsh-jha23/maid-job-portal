@@ -14,15 +14,3 @@ services:
         value: demo
       - key: EVIDENCE_STORAGE_DIRECTORY
         value: /tmp/saathi-demo-evidence
-      - key: OTP_PEPPER
-        sync: false
-      - key: DB_HOST
-        sync: false
-      - key: DB_PORT
-        value: "4000"
-      - key: DB_NAME
-        sync: false
-      - key: DB_USERNAME
-        sync: false
-      - key: DB_PASSWORD
-        sync: false
