@@ -228,6 +228,51 @@ async function finishRegistration(form, button) {
   }
 }
 
+async function createDemoAccount(form) {
+  const fields = formDataObject(form);
+  const role = form.dataset.role;
+  const password = fields.password;
+  const button = form.querySelector('[type="submit"]');
+  setButtonBusy(button, true, "Creating account…");
+
+  let account;
+  try {
+    account = await api.createDemoAccount(role, password);
+  } catch (error) {
+    showToast(error.message || "The demo account could not be created.", "error");
+    setButtonBusy(button, false);
+    return;
+  }
+
+  let signedIn = false;
+  try {
+    await api.login(account.loginId, password, role);
+    signedIn = true;
+  } catch {
+    // Keep the generated login ID available even if automatic sign-in is unavailable.
+  }
+
+  const result = form.parentElement.querySelector("[data-demo-account-result]");
+  const dashboardPath = role === "worker" ? "/worker-dashboard.html" : "/employer-dashboard.html";
+  const loginPath = role === "worker" ? "/worker-login.html" : "/employer-login.html";
+  if (result) {
+    result.querySelector("[data-demo-account-name]").textContent = account.displayName;
+    result.querySelector("[data-demo-account-login-id]").textContent = account.loginId;
+    const continueLink = result.querySelector("[data-demo-account-continue]");
+    continueLink.href = signedIn ? dashboardPath : loginPath;
+    continueLink.textContent = signedIn ? "Continue to dashboard" : "Go to sign in";
+    form.reset();
+    form.hidden = true;
+    result.hidden = false;
+    result.focus();
+  }
+  showToast(
+    signedIn ? "Demo account created and signed in." : "Demo account created. Save its login ID.",
+    "success",
+  );
+  setButtonBusy(button, false);
+}
+
 async function requestStandaloneOtp(button) {
   const form = button.closest("form");
   const phone = form.querySelector('[name="phone"]');
@@ -324,6 +369,10 @@ async function handleSubmit(form) {
   const formType = form.dataset.form;
   if (formType === "worker-register" || formType === "employer-register") {
     await startRegistration(form);
+    return;
+  }
+  if (formType === "demo-account") {
+    await createDemoAccount(form);
     return;
   }
   const button = form.querySelector('[type="submit"]');

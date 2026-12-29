@@ -1,22 +1,49 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Sign in to your Saathi employer account."><title>Employer sign in — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Sign in to your Saathi employer demo account.">
+  <title>Employer sign in — Saathi</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script type="module" src="/assets/js/app.js"></script>
 </head>
 <body data-page="employer-login">
   <div data-site-header></div>
   <main id="main-content" class="page-main container">
     <section class="auth-shell">
-      <aside class="auth-aside"><a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a><div class="auth-aside-copy"><span class="eyebrow eyebrow--light">Welcome back</span><h1>Good help starts with a good conversation.</h1><p>Manage your job posts and connect with applicants who fit your household.</p></div><p class="small">Your private residential details are not part of your public job listing.</p></aside>
-      <div class="auth-content"><span class="eyebrow">Employer account</span><h1>Sign in</h1><p class="muted">Use your verified mobile number and password.</p>
+      <aside class="auth-aside">
+        <a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a>
+        <div class="auth-aside-copy">
+          <span class="eyebrow eyebrow--light">Welcome back</span>
+          <h1>Good help starts with a good conversation.</h1>
+          <p>Manage your job posts and connect with applicants who fit your household.</p>
+        </div>
+        <p class="small">Your private residential details are not part of your public job listing.</p>
+      </aside>
+      <div class="auth-content">
+        <span class="eyebrow">Employer account</span>
+        <h1>Sign in</h1>
+        <p class="muted">Use a seeded demo login ID or the synthetic ID created for your account.</p>
         <form data-form="employer-login" novalidate>
-          <div class="field"><label for="employer-login-phone">Mobile number</label><input id="employer-login-phone" name="phone" type="tel" autocomplete="username" inputmode="tel" pattern="[+]?[0-9\x20\x28\x29\x2d]{10,18}" required placeholder="+91 98765 43210"><span class="field-error" aria-live="polite"></span></div>
-           <div class="field"><label for="employer-login-password">Password</label><input id="employer-login-password" name="password" type="password" autocomplete="current-password" required minlength="12"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field">
+            <label for="employer-login-phone">Demo login ID</label>
+            <input id="employer-login-phone" name="phone" type="text" autocomplete="username" required placeholder="+15550100102">
+            <span class="field-error" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="employer-login-password">Password</label>
+            <input id="employer-login-password" name="password" type="password" autocomplete="current-password" required minlength="12">
+            <span class="field-error" aria-live="polite"></span>
+          </div>
           <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Sign in</button></div>
         </form>
-        <p class="auth-support">Use the synthetic employer phone and password listed on the <a href="/index.html">demo home page</a>. Registration and password recovery are disabled.</p>
-        <div class="security-note"><span aria-hidden="true">⌑</span><span>This shared demo account contains synthetic data. Do not enter personal information.</span></div>
+        <p class="auth-support">Use the seeded employer account on the <a href="/index.html">demo home page</a> or <a href="/employer-register.html">create an employer demo account</a>. Do not enter a real phone number.</p>
+        <div class="security-note"><span aria-hidden="true">⌑</span><span>Demo login IDs are fictional and cannot receive calls or messages. Do not enter personal information.</span></div>
       </div>
     </section>
-  </main><div data-site-footer></div>
+  </main>
+  <div data-site-footer></div>
 </body>
 </html>

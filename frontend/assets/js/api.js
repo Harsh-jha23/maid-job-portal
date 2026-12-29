@@ -299,6 +299,10 @@ export const api = {
     method: "POST",
     body: { phoneNumber, password, role: role.toUpperCase() },
   }),
+  createDemoAccount: (role, password) => request("/demo/accounts", {
+    method: "POST",
+    body: { role: role.toUpperCase(), password },
+  }),
   register: (role, data) => request(
     role.toLowerCase() === "worker" ? "/auth/worker-registrations" : "/auth/employer-registrations",
     { method: "POST", body: data },

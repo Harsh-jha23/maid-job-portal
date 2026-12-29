@@ -1,6 +1,7 @@
 package ai.saathi.portal;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
@@ -169,6 +170,65 @@ class DemoDeploymentIntegrationTest {
                         .session(worker)
                         .with(csrf()))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void visitorsCanCreateSyntheticWorkerAndEmployerAccountsWithoutPhoneVerification() throws Exception {
+        MvcResult createdWorker = mockMvc.perform(post("/api/v1/demo/accounts")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"WORKER","password":"WorkerCreated#2027"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("WORKER"))
+                .andReturn();
+        String workerLoginId = jsonMapper.readTree(createdWorker.getResponse().getContentAsByteArray())
+                .get("loginId").asText();
+        assertTrue(workerLoginId.matches("\\+120255501\\d{2}"));
+        MockHttpSession createdWorkerSession = login(workerLoginId, "WorkerCreated#2027", "WORKER");
+        mockMvc.perform(get("/api/v1/worker/profile").session(createdWorkerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.fullName").value(containsString("Demo Worker")));
+
+        MvcResult createdEmployer = mockMvc.perform(post("/api/v1/demo/accounts")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"EMPLOYER","password":"EmployerCreated#2027"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.role").value("EMPLOYER"))
+                .andReturn();
+        String employerLoginId = jsonMapper.readTree(createdEmployer.getResponse().getContentAsByteArray())
+                .get("loginId").asText();
+        assertTrue(employerLoginId.matches("\\+120255501\\d{2}"));
+        MockHttpSession createdEmployerSession = login(employerLoginId, "EmployerCreated#2027", "EMPLOYER");
+        mockMvc.perform(get("/api/v1/employer/profile").session(createdEmployerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value(containsString("Demo Household")));
+        mockMvc.perform(get("/api/v1/worker/profile").session(createdWorkerSession))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.phoneNumber").value(workerLoginId));
+        mockMvc.perform(get("/api/v1/employer/profile").session(createdWorkerSession))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/worker/profile").session(createdEmployerSession))
+                .andExpect(status().isForbidden());
+
+        mockMvc.perform(post("/api/v1/demo/accounts")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"ADMIN","password":"NotAnAdmin#2027"}
+                                """))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/v1/auth/worker-registrations")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"phoneNumber":"+15550100999","password":"NotRegistered#2027"}
+                                """))
+                .andExpect(status().isUnauthorized());
     }
 
     private MockHttpSession login(String phone, String password, String role) throws Exception {

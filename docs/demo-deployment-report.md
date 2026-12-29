@@ -2,7 +2,7 @@
 
 **Assessment date:** 2026-12-29
 
-**Status:** Deployed and verified on the feature branch.
+**Status:** Existing hosted demo deployed and verified; synthetic account creation is implemented and locally verified on the feature branch, pending deployment.
 
 ## Public URLs
 
@@ -20,9 +20,10 @@ rest of the project’s deployments. The Render service is on the Free plan.
 | Area | Result |
 |---|---|
 | Backend Maven verification | **Passed:** 4 tests, 0 failures, 0 errors. Command excluded `AuthenticationIntegrationTest` and `BackendMySqlIntegrationTest`; this is not a full backend-suite result. |
-| Demo REST/security workflow | **Passed locally:** seeded worker and employer journeys, job search and posting, restricted admin verification walkthrough, role restrictions, CSRF/session behavior, and blocked OTP and identity-document paths. |
+| Synthetic account integration test | **Passed locally:** `DemoDeploymentIntegrationTest`, 2 tests, including account creation/login, independent worker/employer sessions, role denial, and admin/legacy-registration restrictions. |
+| Demo REST/security workflow | **Passed locally:** seeded worker and employer journeys, synthetic worker/employer account creation and independent sessions, role restrictions, restricted admin verification walkthrough, CSRF/session behavior, and blocked OTP and identity-document paths. |
 | Security primitive tests | **Passed:** 3 tests. |
-| Frontend static-safety tests | **Passed:** 3 tests covering hidden/disabled demo flows and the API proxy. |
+| Frontend static-safety tests | **Passed:** 4 tests covering synthetic account forms, hidden/disabled verification and recovery flows, and the API proxy. |
 | Frontend JavaScript | **Passed:** all 7 shipped JavaScript modules pass `node --check`. |
 | Local Docker smoke test | **Passed:** demo profile readiness is `UP`; public Bengaluru search returns the seeded listing. |
 | Render deployment | **Passed:** Free Docker service is Live; readiness returned `{"status":"UP"}`; active Spring profile is `demo`; H2 database and seeded listing were confirmed. |
@@ -44,14 +45,20 @@ public demo’s seeded request remains available for visitors.
   at startup.
 - Demo logins:
 
-  | Role | Phone | Password |
+  | Role | Synthetic login ID | Password |
   |---|---|---|
   | Worker | `+15550100101` | `WorkerDemo#2027` |
   | Employer | `+15550100102` | `EmployerDemo#2027` |
   | Restricted admin | `+15550100103` | `AdminDemo#2027` |
 
-- OTP/SMS, registration, password recovery, real identity-document submission,
-  and worker photo uploads are disabled.
+- OTP/SMS, legacy personal-data registration, password recovery, real
+  identity-document submission, and worker photo uploads are disabled.
+- Demo-only worker and employer account creation accepts only a temporary
+  password and assigns a fictional login ID from the reserved
+  `+1-202-555-0100`–`+1-202-555-0199` range. No real phone number or personal
+  profile details are requested. Admin accounts cannot be created this way. The
+  local integration test verifies separate worker and employer sessions retain
+  their own roles.
 - Admin access is limited to aggregate statistics and a synthetic verification
   walkthrough. Evidence access, account management, reports, and other
   administrative routes are denied.

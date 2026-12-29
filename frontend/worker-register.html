@@ -1,33 +1,58 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Create a Saathi worker profile."><title>Join as a worker — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create a synthetic Saathi worker demo account.">
+  <title>Create a worker demo account — Saathi</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script type="module" src="/assets/js/app.js"></script>
 </head>
 <body data-page="worker-register">
   <div data-site-header></div>
   <main id="main-content" class="page-main container">
     <section class="auth-shell">
-      <aside class="auth-aside"><a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a><div class="auth-aside-copy"><span class="eyebrow eyebrow--light">Your next opportunity</span><h1>Show the work you’re proud of.</h1><p>Create a profile that helps households understand your skills, experience, and work preferences.</p></div><p class="small">Phone OTP confirms your phone only. Identity verification is a separate, optional process.</p></aside>
+      <aside class="auth-aside">
+        <a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a>
+        <div class="auth-aside-copy">
+          <span class="eyebrow eyebrow--light">Worker demo</span>
+          <h1>Explore the worker experience.</h1>
+          <p>Create a temporary synthetic account to browse jobs and try the worker dashboard.</p>
+        </div>
+        <p class="small">No phone number, real name, date of birth, OTP, or identity document is requested.</p>
+      </aside>
       <div class="auth-content">
-        <span class="eyebrow">Public demo</span><h1>Worker registration is disabled</h1><p class="muted">This demonstration uses synthetic accounts. Registration, phone OTP, and SMS are disabled. Do not enter personal information.</p>
-        <form data-form="worker-register" novalidate hidden>
-          <div data-registration-fields>
-            <div class="field"><label for="worker-name">Full name <span class="required-mark">*</span></label><input id="worker-name" name="fullName" autocomplete="name" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
-            <div class="field"><label for="worker-phone">Mobile number <span class="required-mark">*</span></label><input id="worker-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" pattern="[+]?[0-9\x20\x28\x29\x2d]{10,18}" required placeholder="+91 98765 43210"><span class="field-hint">We’ll send a one-time code to verify your phone.</span><span class="field-error" aria-live="polite"></span></div>
-            <div class="field"><label for="worker-dob">Date of birth <span class="required-mark">*</span></label><input id="worker-dob" name="dateOfBirth" type="date" autocomplete="bday" required><span class="field-hint">Workers must be at least 18 years old.</span><span class="field-error" aria-live="polite"></span></div>
-            <div class="field"><label for="worker-city">City <span class="required-mark">*</span></label><input id="worker-city" name="city" autocomplete="address-level2" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
-            <div class="field"><label for="worker-locality">Locality <span class="required-mark">*</span></label><input id="worker-locality" name="locality" autocomplete="address-level3" required maxlength="100"><span class="field-error" aria-live="polite"></span></div>
-            <div class="field"><label for="worker-password">Create password <span class="required-mark">*</span></label><input id="worker-password" name="password" type="password" autocomplete="new-password" minlength="12" required><span class="field-hint">Use at least 12 characters.</span><span class="field-error" aria-live="polite"></span></div>
-            <label class="checkbox-row"><input name="consent" type="checkbox" required><span>I agree to the <a href="/about.html">Saathi terms</a> and understand how my information is used.</span></label><span class="field-error" aria-live="polite"></span>
-            <div class="form-actions"><button class="btn btn-primary btn-block" type="submit">Verify phone and continue</button></div>
+        <span class="eyebrow">Public demo</span>
+        <h1>Create a worker demo account</h1>
+        <p class="muted">Choose a password. Saathi creates a fictional profile and a demo login ID for this session.</p>
+        <form data-form="demo-account" data-role="worker" novalidate>
+          <div class="field">
+            <label for="worker-demo-password">Create password</label>
+            <input id="worker-demo-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <span class="field-hint">Use at least 12 characters. Do not reuse a real account password.</span>
+            <span class="field-error" aria-live="polite"></span>
           </div>
-          <div data-otp-inline hidden>
-            <h2>Verify your phone</h2><p class="muted">Enter the 6-digit code sent to your mobile number. This verifies phone control only.</p>
-            <div class="field"><label for="worker-otp-code">One-time code</label><input id="worker-otp-code" name="otpCode" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required disabled><span class="field-error" aria-live="polite"></span></div>
-            <button class="btn btn-primary btn-block" type="button" data-confirm-inline-otp>Confirm phone and finish</button>
-            <button class="btn btn-secondary btn-block mt-9" type="button" data-edit-registration>Back to details</button>
-            <p class="field-hint" data-development-code></p>
+          <div class="field">
+            <label for="worker-demo-confirm-password">Confirm password</label>
+            <input id="worker-demo-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <span class="field-error" aria-live="polite"></span>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-block" type="submit">Create demo account</button>
           </div>
         </form>
+        <section class="notice-card" data-demo-account-result hidden tabindex="-1" aria-live="polite">
+          <h2>Worker demo account ready</h2>
+          <p data-demo-account-name></p>
+          <p>Your synthetic login ID: <code data-demo-account-login-id></code></p>
+          <p class="small">Save this ID with the password you chose. It is not a phone number and cannot receive calls or messages.</p>
+          <div class="form-actions">
+            <a class="btn btn-primary" data-demo-account-continue href="/worker-dashboard.html">Continue to dashboard</a>
+            <a class="btn btn-secondary" href="/worker-login.html">Sign in later</a>
+          </div>
+        </section>
+        <div class="security-note"><span aria-hidden="true">⌑</span><span>This account and its profile are temporary synthetic demo data. They are deleted when the demo backend restarts.</span></div>
         <p class="auth-support">Already have an account? <a href="/worker-login.html">Sign in</a></p>
       </div>
     </section>

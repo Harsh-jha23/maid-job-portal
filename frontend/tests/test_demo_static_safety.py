@@ -33,13 +33,25 @@ class DemoStaticSafetyTests(unittest.TestCase):
         parser.feed((FRONTEND / filename).read_text(encoding="utf-8"))
         return parser
 
-    def test_registration_recovery_and_employer_verification_forms_are_hidden(self):
-        for page in (
-            "worker-register.html",
-            "employer-register.html",
-            "password-recovery.html",
-            "employer-verification.html",
+    def test_demo_account_forms_use_only_synthetic_profile_data(self):
+        for page, role in (
+            ("worker-register.html", "worker"),
+            ("employer-register.html", "employer"),
         ):
+            with self.subTest(page=page):
+                parser = self.inspect_page(page)
+                content = (FRONTEND / page).read_text(encoding="utf-8")
+                self.assertEqual(parser.forms, [False])
+                self.assertIn('data-form="demo-account"', content)
+                self.assertIn(f'data-role="{role}"', content)
+                self.assertIn("data-demo-account-login-id", content)
+                self.assertNotIn('name="phone"', content)
+                self.assertNotIn('name="fullName"', content)
+                self.assertNotIn('name="dateOfBirth"', content)
+                self.assertNotIn('type="file"', content)
+
+    def test_recovery_and_employer_verification_forms_remain_disabled(self):
+        for page in ("password-recovery.html", "employer-verification.html"):
             with self.subTest(page=page):
                 parser = self.inspect_page(page)
                 self.assertTrue(parser.forms)

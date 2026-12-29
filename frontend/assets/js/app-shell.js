@@ -5,6 +5,7 @@ const publicLinks = [
   ["Find work", "/jobs.html"],
   ["How it works", "/how-it-works.html"],
   ["About", "/about.html"],
+  ["Create demo account", "/index.html#demo-account-options"],
 ];
 
 const roleLinks = {

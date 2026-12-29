@@ -91,6 +91,8 @@ public class SecurityConfig {
                     authorize.requestMatchers(HttpMethod.GET, "/api/v1/private-files/*").permitAll();
                     if (demoMode) {
                         authorize
+                                .requestMatchers(HttpMethod.POST, "/api/v1/demo/accounts")
+                                .permitAll()
                                 .requestMatchers("/api/v1/phone-verification/**").denyAll()
                                 .requestMatchers(HttpMethod.POST, "/api/v1/identity-verifications")
                                 .denyAll()

@@ -13,6 +13,11 @@ let activeFilters = {};
 let searchFilters = {};
 let savedJobIds = new Set();
 
+function isSyntheticDemoLoginId(phoneNumber) {
+  return typeof phoneNumber === "string"
+    && (phoneNumber.startsWith("+1555") || phoneNumber.startsWith("+1202555"));
+}
+
 function jobCard(job) {
   const saved = document.body.dataset.page === "saved-jobs" || savedJobIds.has(job.id);
   const showSave = document.body.dataset.role === "worker"
@@ -448,8 +453,13 @@ async function renderProfilePages() {
         if (subtitle) subtitle.textContent = `Worker · ${profile.city} · Member since June 2025`;
         const phoneStatus = document.querySelector("[data-phone-status]");
         if (phoneStatus) {
-          phoneStatus.textContent = profile.phoneVerified ? "Phone verified" : "Phone not verified";
-          phoneStatus.className = `status-badge ${profile.phoneVerified ? "status-badge--success" : "status-badge--pending"}`;
+          const syntheticId = isSyntheticDemoLoginId(profile.phoneNumber);
+          phoneStatus.textContent = syntheticId
+            ? "Demo login ID—not a verified phone"
+            : profile.phoneVerified ? "Phone verified" : "Phone not verified";
+          phoneStatus.className = `status-badge ${syntheticId
+            ? "status-badge--neutral"
+            : profile.phoneVerified ? "status-badge--success" : "status-badge--pending"}`;
         }
         const identityStatus = document.querySelector("[data-identity-status]");
         if (identityStatus) {
@@ -572,8 +582,13 @@ async function renderVerificationPages() {
     const role = document.body.dataset.role;
     const profile = role === "employer" ? await api.getEmployerProfile() : await api.getWorkerProfile();
     if (phoneStatus) {
-      phoneStatus.textContent = profile.phoneVerified ? "Verified" : "Not verified";
-      phoneStatus.className = `status-badge ${profile.phoneVerified ? "status-badge--success" : "status-badge--pending"}`;
+      const syntheticId = isSyntheticDemoLoginId(profile.phoneNumber);
+      phoneStatus.textContent = syntheticId
+        ? "Demo login ID—not a verified phone"
+        : profile.phoneVerified ? "Verified" : "Not verified";
+      phoneStatus.className = `status-badge ${syntheticId
+        ? "status-badge--neutral"
+        : profile.phoneVerified ? "status-badge--success" : "status-badge--pending"}`;
     }
     if (phoneInput) phoneInput.value = profile.phoneNumber ?? "";
     const requests = await api.listMyIdentityVerifications();
@@ -681,7 +696,12 @@ async function renderDashboardMetrics() {
       setDashboardStat("savedJobs", savedJobs.length);
       setDashboardStat("profileCompletion", profile.completionPercentage, "%");
       const phoneStatus = document.querySelector("[data-dashboard-phone-status]");
-      if (phoneStatus) phoneStatus.textContent = profile.phoneVerified ? "Verified" : "Not verified";
+      if (phoneStatus) {
+        const syntheticId = isSyntheticDemoLoginId(profile.phoneNumber);
+        const phoneLabel = document.querySelector("[data-dashboard-phone-label]");
+        if (phoneLabel && syntheticId) phoneLabel.textContent = "Demo login ID";
+        phoneStatus.textContent = syntheticId ? "Synthetic" : profile.phoneVerified ? "Verified" : "Not verified";
+      }
     } catch (error) {
       showToast(error.message || "Your dashboard activity could not be loaded.", "error");
     }
