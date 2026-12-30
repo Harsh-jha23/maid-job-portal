@@ -11,7 +11,7 @@ live dashboard counts, worker/employer search and account history, private
 verification review, complaint/report intake, job moderation, and append-only
 administrative audit history.
 
-## Run locally
+## Run locally----
 
 Requirements: JDK 21 and Maven 3.9+ (Spring Boot supports Maven 3.6.3+).
 
