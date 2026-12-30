@@ -1,8 +1,15 @@
 # Secrets and local environment configuration
 .env
 .env.*
+*.env
+!.env.example
+!.env.prod.example
+!backend/.env.example
 *.pem
 *.key
+*.p12
+*.jks
+*.age
 
 # Java and Maven
 target/
@@ -18,3 +25,4 @@ Thumbs.db
 # Local container/database state
 mysql-data/
 docker-data/
+backups/

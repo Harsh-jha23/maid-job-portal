@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Review consent-based identity verification requests."><title>Verification review — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="admin-verification-review" data-role="admin">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Admin workspace</span><h1>Verification review</h1><p>Review the synthetic demo request. This walkthrough is not a real identity decision.</p></div></header>
+    <section class="notice-card mb-20"><h3>Demo-only review</h3><p>No identity documents are collected or available. Approve or reject only the seeded synthetic request; the public demo admin cannot access account, report, moderation, or evidence-management functions.</p></section>
+    <div class="toolbar"><div class="toolbar-group"><label for="verification-role" class="field-label">Request type</label><select id="verification-role" class="toolbar-select"><option value="">Workers and employers</option><option value="WORKER">Workers</option><option value="EMPLOYER">Employers</option></select></div><span class="muted small">Reviewer and decision time are retained in request history.</span></div>
+    <div class="table-card"><div class="table-wrap"><table><caption class="visually-hidden">Identity verification requests requiring review</caption><thead><tr><th>Request</th><th>Role</th><th>Submitted</th><th>Status</th><th>Decision</th></tr></thead><tbody data-verification-rows></tbody></table></div></div>
+  </main><div data-site-footer></div>
+</body>
+</html>

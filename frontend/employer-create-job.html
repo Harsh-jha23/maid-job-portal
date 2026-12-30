@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Create a clear household job listing."><title>Create a job — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="employer-create-job" data-role="employer">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Employer workspace</span><h1>Create a job posting</h1><p>Clear, complete expectations help workers decide whether a role is right for them.</p></div></header>
+    <div class="form-layout">
+      <form class="form-card" data-form="create-job" novalidate>
+        <div class="form-grid">
+          <div class="field field--full"><label for="job-title">Job title <span class="required-mark">*</span></label><input id="job-title" name="title" required maxlength="100" placeholder="e.g. Morning home assistant"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field field--full"><label for="job-description">Complete work description <span class="required-mark">*</span></label><textarea id="job-description" name="description" required minlength="40" maxlength="5000" placeholder="Describe the role, household, expectations, and any important context."></textarea><span class="field-error" aria-live="polite"></span></div>
+          <div class="field field--full"><label for="job-duties">Detailed daily duties <span class="required-mark">*</span></label><textarea id="job-duties" name="dailyDuties" required minlength="20" maxlength="4000" placeholder="List regular duties, one per line."></textarea><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-category">Work category <span class="required-mark">*</span></label><select id="job-category" name="category" required><option value="">Choose a category</option><option>Cleaning</option><option>Cooking</option><option>Childcare</option><option>Elderly care</option><option>Other</option></select><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-frequency">Pay frequency <span class="required-mark">*</span></label><select id="job-frequency" name="paymentFrequency" required><option value="">Choose frequency</option><option value="MONTHLY">Monthly</option><option value="WEEKLY">Weekly</option><option value="DAILY">Daily</option></select><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-salary-min">Minimum pay (₹) <span class="required-mark">*</span></label><input id="job-salary-min" name="salaryMin" type="number" min="1" step="0.01" required inputmode="decimal"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-salary-max">Maximum pay (₹) <span class="required-mark">*</span></label><input id="job-salary-max" name="salaryMax" type="number" min="1" step="0.01" required inputmode="decimal"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-start">Work start time <span class="required-mark">*</span></label><input id="job-start" name="workStartTime" type="time" required><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-end">Work end time <span class="required-mark">*</span></label><input id="job-end" name="workEndTime" type="time" required><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-days">Working days per week <span class="required-mark">*</span></label><input id="job-days" name="workingDaysPerWeek" type="number" min="1" max="6" required><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-rest-days">Weekly rest days <span class="required-mark">*</span></label><input id="job-rest-days" name="weeklyRestDays" required maxlength="100" placeholder="e.g. Sunday"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-city">City <span class="required-mark">*</span></label><input id="job-city" name="city" required autocomplete="address-level2" maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-state">State <span class="required-mark">*</span></label><input id="job-state" name="state" required autocomplete="address-level1" maxlength="100"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-locality">Locality <span class="required-mark">*</span></label><input id="job-locality" name="locality" required maxlength="80"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-pin">PIN code <span class="required-mark">*</span></label><input id="job-pin" name="postalCode" required autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6"><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-vacancies">Number of vacancies <span class="required-mark">*</span></label><input id="job-vacancies" name="vacancies" type="number" min="1" max="100" value="1" required><span class="field-error" aria-live="polite"></span></div>
+          <div class="field"><label for="job-joining-date">Preferred joining date <span class="required-mark">*</span></label><input id="job-joining-date" name="preferredJoiningDate" type="date" required><span class="field-error" aria-live="polite"></span></div>
+          <div class="field field--full"><label for="job-experience">Experience requirements <span class="required-mark">*</span></label><textarea id="job-experience" name="experienceRequirements" required maxlength="1000" placeholder="Describe required experience or state that none is required."></textarea><span class="field-error" aria-live="polite"></span></div>
+          <div class="field field--full"><span class="field-label">Included</span><label class="checkbox-row"><input type="checkbox" name="foodProvided"><span>Meals are provided</span></label><label class="checkbox-row"><input type="checkbox" name="accommodationProvided"><span>Accommodation is available</span></label></div>
+        </div>
+        <div class="notice-card mt-20"><h3>Protect household privacy</h3><p>Use city, locality, and PIN for the public listing. Do not enter a house number, street address, or private phone number in the job description.</p></div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Save draft</button><button class="btn btn-secondary" type="button" data-preview-job>Preview listing</button><a class="btn btn-secondary" href="/employer-manage-jobs.html">Cancel</a></div>
+      </form>
+      <aside class="card"><h2>A helpful listing includes</h2><ul class="checklist"><li><span class="checkmark">✓</span><span>Specific, complete duties</span></li><li><span class="checkmark">✓</span><span>Salary and payment frequency</span></li><li><span class="checkmark">✓</span><span>Hours, days, meals, and accommodation</span></li><li><span class="checkmark">✓</span><span>Only a coarse public location</span></li></ul></aside>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

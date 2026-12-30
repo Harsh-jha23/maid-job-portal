@@ -1,0 +1,15 @@
+[Unit]
+Description=Check Saathi host, disk, memory, CPU, and containers
+After=docker.service
+OnFailure=saathi-notify@host.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/opt/saathi/deploy/monitor.sh
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/run

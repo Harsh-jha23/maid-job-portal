@@ -28,6 +28,9 @@
   `SameSite` value.
 - Rotate session identifiers after successful authentication and privilege
   changes; invalidate sessions on logout and when suspending an account.
+- Bind authenticated principals to a credential version and check account
+  status/version on protected requests. Password changes, recovery, suspension,
+  and reinstatement advance the version, revoking previously issued sessions.
 - Apply login throttling and generic failure messages to reduce credential
   enumeration.
 - Require CSRF protection for state-changing requests authenticated by cookies.
@@ -51,6 +54,12 @@
   bodies, OTP values, or full phone numbers.
 - Bind a successful challenge to its purpose and phone, and use a
   short-lived, single-use grant when continuing registration.
+- This implementation uses a five-minute OTP lifetime, a 60-second resend
+  cooldown, five challenge attempts, HMAC-SHA256 with a separate server secret
+  for OTP/grant storage, and phone/IP request and verification throttles.
+- The development provider stores codes only in process memory and exposes them
+  only in development responses. Production uses a configurable HTTPS SMS
+  adapter; a vendor-specific payload/receipt implementation is still required.
 - Define policy for phone-number changes and re-verification.
 
 ## Identity verification and document storage
@@ -65,7 +74,9 @@
   document contents or permanent public links in API responses.
 - Authorize upload, view, and deletion against the subject, request state, and
   admin role. Use short-lived access links only after an authorization decision;
-  audit their issuance/access where the provider allows.
+  audit link issuance and successful one-use access with admin identity, reason,
+  resource, and timestamp. Never write the bearer path or document bytes to the
+  audit record.
 - Validate size and content, distrust filename/MIME supplied by the browser,
   scan uploads for malware, and prevent active content from being served inline
   from the main application origin.
@@ -95,6 +106,10 @@
 - A worker can read/update their own profile and applications only. An employer
   can manage only their own jobs and applicants. Admin functions require the
   admin role and an active account.
+- Admin routes are protected both by the `/api/v1/admin/**` security matcher
+  and controller/service authorization. Worker/employer profile routes reject
+  admin principals, and public registration exposes only worker/employer
+  registration. Admin provisioning is an explicit one-time bootstrap.
 - Enforce role and ownership on the backend, not through frontend visibility.
 - Do not allow date-of-birth edits through the ordinary worker profile update;
   require a reviewed correction flow and re-check the adult eligibility rule.
@@ -118,6 +133,9 @@
   feasible; do not expose audit mutation endpoints.
 - Audit actor, action, target, time, request ID, and minimal reason/metadata.
   Exclude credentials, OTP values, document contents, and unnecessary PII.
+- Persist status-change history alongside the account, verification, report, or
+  moderation action. Do not copy session tokens, evidence bytes, one-time
+  access-link tokens, passwords, or OTPs into audit metadata.
 - Protect audit access and define retention/export controls. High assurance
   immutability beyond application-level append-only behavior may require
   separate storage controls.
@@ -163,6 +181,11 @@
 - Public job responses never contain exact address or private contact fields.
 - Document access denied to unrelated workers/employers and unauthorized admins.
 - Admin decisions, suspensions, and document access create audit records.
+- Admin statistics, user search/history, verification queues/history, report
+  outcomes, and job moderation reject worker/employer sessions.
+- Admin registration is not public. First-admin provisioning is an explicit,
+  one-time production bootstrap operation with injected secrets; remove those
+  secrets and disable the bootstrap immediately afterward.
 - Application/job state transition and duplicate-operation tests.
 
 ## Privacy and policy decisions before launch

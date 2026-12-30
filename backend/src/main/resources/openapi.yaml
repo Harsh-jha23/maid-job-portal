@@ -1,0 +1,1524 @@
+openapi: 3.1.0
+info:
+  title: Saathi Domestic Worker Portal API
+  version: 1.0.0
+  description: |
+    Authentication, profiles, job posting/search, application lifecycle, saved jobs,
+    and identity-verification APIs.
+    All production paths are served under `/api/v1/`; documentation is enabled
+    only in development and test profiles. Applications are owner-scoped, status changes
+    are audited, and worker contact/address/identity evidence is not exposed to employers.
+servers:
+  - url: /api/v1
+paths:
+  /health:
+    get:
+      summary: Application health
+      operationId: getApplicationHealth
+      responses:
+        "200":
+          description: The web application is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthResponse"
+  /jobs:
+    get:
+      summary: Search open jobs by location, category, pay, schedule, and benefits
+      description: Returns only active, non-expired jobs from active employer accounts. Results are paginated.
+      parameters:
+        - { name: search, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: city, in: query, schema: { type: string, maxLength: 80 } }
+        - { name: locality, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: postalCode, in: query, schema: { type: string, pattern: "^[0-9]{6}$" } }
+        - { name: category, in: query, schema: { type: array, items: { type: string } }, style: form, explode: true }
+        - { name: salaryMin, in: query, schema: { type: number, minimum: 0 } }
+        - { name: salaryMax, in: query, schema: { type: number, minimum: 0 } }
+        - { name: paymentFrequency, in: query, schema: { type: string, enum: [DAILY, WEEKLY, MONTHLY] } }
+        - { name: minDailyHours, in: query, schema: { type: number, minimum: 0 } }
+        - { name: maxDailyHours, in: query, schema: { type: number, minimum: 0 } }
+        - { name: accommodation, in: query, schema: { type: boolean } }
+        - { name: food, in: query, schema: { type: boolean } }
+        - { name: sort, in: query, schema: { type: string, enum: [NEWEST, RELEVANCE], default: NEWEST } }
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 10 } }
+      responses:
+        "200":
+          description: A page of public-safe job listings.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/JobSearchPage"
+        "400":
+          $ref: "#/components/responses/ApiError"
+  /jobs/{jobId}:
+    get:
+      summary: Read complete public details for an open job
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200":
+          description: Public listing details. Does not include employer private profile fields.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobPosting" }
+        "404":
+          $ref: "#/components/responses/ApiError"
+  /jobs/{jobId}/applications:
+    post:
+      summary: Apply to an open job as the signed-in worker
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "201":
+          description: Application submitted.
+        "403":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /employer/jobs:
+    get:
+      summary: List the current employer's own jobs
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [DRAFT, ACTIVE, PAUSED, FILLED, EXPIRED, ARCHIVED] } }
+      responses:
+        "200":
+          description: Owned listings, including drafts and expired jobs.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/JobPosting" } }
+    post:
+      summary: Save a complete job as a draft
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JobPostingRequest" }
+      responses:
+        "201":
+          description: Draft created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobPosting" }
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /employer/jobs/{jobId}:
+    get:
+      summary: Read one of the current employer's own jobs
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Owned listing and applicant count.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobPosting" }
+        "404":
+          $ref: "#/components/responses/ApiError"
+    put:
+      summary: Edit one of the current employer's own jobs
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/JobPostingRequest" }
+      responses:
+        "200":
+          description: Updated owned listing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobPosting" }
+    delete:
+      summary: Archive an owned job without deleting its record
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Job archived. }
+  /employer/jobs/{jobId}/publication:
+    post:
+      summary: Publish or reopen an owned job
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Job published. Suspended accounts cannot publish.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobPosting" }
+  /employer/jobs/{jobId}/status:
+    post:
+      summary: Pause or mark an owned job as filled
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [PAUSED, FILLED] }
+      responses:
+        "200": { description: Job status updated. }
+  /employer/jobs/{jobId}/applications:
+    get:
+      summary: View applicants to an owned job without exposing worker phone numbers
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Applicant names, coarse location, application status, and timestamps.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/JobApplication" } }
+  /employer/jobs/{jobId}/applications/{applicationId}:
+    get:
+      summary: View a worker profile and status history for an applicant to an owned job
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: applicationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Authorized profile fields, work experience, skills, verification status, and audit history. Excludes contact, exact address, birth date, and identity evidence.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EmployerApplicantDetail" }
+        "404": { $ref: "#/components/responses/ApiError" }
+    patch:
+      summary: Shortlist, accept, or reject an applicant to an owned job
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { name: applicationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [SHORTLISTED, ACCEPTED, REJECTED] }
+                note: { type: [string, "null"], maxLength: 500 }
+      responses:
+        "200":
+          description: Updated application status with audit timestamp.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobApplication" }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /worker/applications:
+    get:
+      summary: List all applications belonging to the current worker
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The signed-in worker's applications.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/JobApplication" } }
+  /worker/applications/{applicationId}:
+    get:
+      summary: Read the current worker's application details and status history
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: applicationId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Application, safe job details, current status, and immutable status history.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobApplicationDetail" }
+        "404": { $ref: "#/components/responses/ApiError" }
+  /worker/applications/{applicationId}/withdraw:
+    post:
+      summary: Withdraw a pending or shortlisted application
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: applicationId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: Application marked WITHDRAWN and an audit event recorded.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/JobApplication" }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /worker/saved-jobs:
+    get:
+      summary: List the worker's saved jobs that are currently open
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Public-safe job details for saved open jobs.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/JobPosting" } }
+  /worker/saved-jobs/{jobId}:
+    put:
+      summary: Save an open job for the current worker
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Job saved (idempotent). }
+        "404": { $ref: "#/components/responses/ApiError" }
+    delete:
+      summary: Remove a saved job for the current worker
+      security:
+        - sessionCookie: []
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204": { description: Job removed from saved jobs (idempotent). }
+  /auth/csrf:
+    get:
+      summary: Obtain a session CSRF token
+      operationId: getCsrfToken
+      responses:
+        "200":
+          description: Submit the token in X-CSRF-TOKEN for state-changing requests.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CsrfToken"
+  /auth/otp-challenges:
+    post:
+      summary: Request an OTP challenge
+      operationId: requestOtpChallenge
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OtpChallengeRequest"
+      responses:
+        "201":
+          description: Challenge created. Production never returns the OTP.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OtpChallenge"
+        "429":
+          $ref: "#/components/responses/ApiError"
+  /auth/otp-challenges/{challengeId}/verify:
+    post:
+      summary: Verify an OTP and receive a one-use grant
+      operationId: verifyOtpChallenge
+      parameters:
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: "^[0-9]{6}$"
+      responses:
+        "200":
+          description: One-use, short-lived grant bound to the phone and purpose.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [verificationGrant, expiresAt]
+                properties:
+                  verificationGrant:
+                    type: string
+                  expiresAt:
+                    type: string
+                    format: date-time
+        "400":
+          $ref: "#/components/responses/ApiError"
+  /auth/worker-registrations:
+    post:
+      summary: Register a worker using a verified phone grant
+      operationId: registerWorker
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerRegistration"
+      responses:
+        "201":
+          description: Worker account and profile created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /auth/employer-registrations:
+    post:
+      summary: Register an employer using a verified phone grant
+      operationId: registerEmployer
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployerRegistration"
+      responses:
+        "201":
+          description: Employer account and profile created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "400":
+          $ref: "#/components/responses/ApiError"
+        "409":
+          $ref: "#/components/responses/ApiError"
+  /auth/sessions:
+    post:
+      summary: Sign in with phone, password, and expected role
+      operationId: createSession
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phoneNumber, password, role]
+              properties:
+                phoneNumber:
+                  type: string
+                password:
+                  type: string
+                  format: password
+                role:
+                  type: string
+                  enum: [WORKER, EMPLOYER, ADMIN]
+      responses:
+        "200":
+          description: Authenticated session; session identifier is an HttpOnly cookie.
+          headers:
+            Set-Cookie:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401":
+          $ref: "#/components/responses/ApiError"
+  /auth/session:
+    get:
+      summary: Read the current session
+      operationId: getCurrentSession
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current user's safe account summary.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionResponse"
+        "401":
+          $ref: "#/components/responses/ApiError"
+    delete:
+      summary: Sign out and invalidate the current session
+      operationId: deleteCurrentSession
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204":
+          description: Session invalidated.
+        "401":
+          $ref: "#/components/responses/ApiError"
+  /auth/password:
+    put:
+      summary: Change the authenticated user's password
+      operationId: changePassword
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword:
+                  type: string
+                  format: password
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 12
+      responses:
+        "204":
+          description: Password changed; prior sessions are revoked.
+        "400":
+          $ref: "#/components/responses/ApiError"
+  /auth/password-recovery:
+    post:
+      summary: Reset a password using a recovery OTP grant
+      operationId: recoverPassword
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verificationGrant, newPassword]
+              properties:
+                verificationGrant:
+                  type: string
+                newPassword:
+                  type: string
+                  format: password
+                  minLength: 12
+      responses:
+        "204":
+          description: Password reset; prior sessions are revoked.
+        "400":
+          $ref: "#/components/responses/ApiError"
+  /admin/users:
+    get:
+      summary: Search user accounts
+      operationId: searchAdminUsers
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: phoneNumber
+          in: query
+          schema:
+            type: string
+            maxLength: 24
+        - name: search
+          in: query
+          schema:
+            type: string
+            maxLength: 254
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [WORKER, EMPLOYER]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [PENDING, ACTIVE, SUSPENDED]
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 25
+      responses:
+        "200":
+          description: A page of accounts. Phone numbers are masked.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/UserAccount"
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+  /admin/users/{userId}:
+    get:
+      summary: Read an authorized administrative account summary
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Account summary with display name and masked phone. }
+        "403": { $ref: "#/components/responses/ApiError" }
+  /admin/users/{userId}/history:
+    get:
+      summary: Read account status and administrative action history
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Chronological account history with actor, reason, and timestamp.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdminHistory" } }
+  /admin/users/{userId}/suspension:
+    post:
+      summary: Suspend an account with an administrative reason
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        "204": { description: Account suspended and prior sessions revoked. }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /admin/users/{userId}/reinstatement:
+    post:
+      summary: Reactivate a suspended account with an administrative reason
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        "204": { description: Account reactivated; pre-existing sessions remain revoked. }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /admin/statistics:
+    get:
+      summary: Read platform administration dashboard counts
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Platform totals, open queues, and reported target counts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminDashboardStatistics" }
+        "403": { $ref: "#/components/responses/ApiError" }
+  /admin/audit:
+    get:
+      summary: Read administrative audit entries for one resource
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: resourceType, in: query, required: true, schema: { type: string } }
+        - { name: resourceId, in: query, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Audit history. Secret values and document contents are never stored.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/AdminHistory" } }
+  /admin/verification-requests:
+    get:
+      summary: List pending worker or employer verification requests
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+        - { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 25 } }
+        - { name: role, in: query, schema: { type: string, enum: [WORKER, EMPLOYER] } }
+      responses:
+        "200": { description: Pending requests without document contents. }
+        "403": { $ref: "#/components/responses/ApiError" }
+  /admin/verification-requests/history/{userId}:
+    get:
+      summary: Read verification history and reviewer decisions for one user
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Prior request statuses, reviewer IDs, decision reasons, and timestamps.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/VerificationHistory" } }
+  /admin/verification-requests/{requestId}/evidence:
+    get:
+      summary: List metadata for private evidence
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200": { description: Evidence IDs and metadata only; bytes remain private. }
+  /admin/verification-requests/{requestId}/decision:
+    post:
+      summary: Approve or reject a pending verification request
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: requestId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status: { type: string, enum: [VERIFIED, REJECTED] }
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        "200": { description: Decision, reviewer, timestamp, and reason recorded. }
+        "409": { $ref: "#/components/responses/ApiError" }
+  /admin/verification-requests/evidence/{evidenceId}/access-link:
+    post:
+      summary: Issue an audited short-lived one-use private evidence link
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: evidenceId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        "201": { description: Private one-use access path and expiry. }
+  /admin/jobs:
+    get:
+      summary: List reported, all, or removed job listings for moderation
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: queue, in: query, schema: { type: string, enum: [needs-review, all, removed], default: needs-review } }
+      responses:
+        "200": { description: Moderation summaries with open-report counts. }
+  /admin/jobs/{jobId}/moderation:
+    post:
+      summary: Keep or remove a job; optionally suspend its employer
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [action, reason, suspendEmployer]
+              properties:
+                action: { type: string, enum: [KEEP, REMOVE] }
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+                suspendEmployer: { type: boolean }
+      responses:
+        "200": { description: Moderation outcome and updated listing status. }
+  /admin/jobs/{jobId}/moderation-history:
+    get:
+      summary: Read append-only job moderation history
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: jobId, in: path, required: true, schema: { type: string, format: uuid } }
+      responses:
+        "200":
+          description: Admin identity, action, reason, and timestamp.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/JobModerationHistory" } }
+  /admin/reports:
+    get:
+      summary: List report and platform complaint cases
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200":
+          description: Private reports. Reporter identity is not included.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: "#/components/schemas/Report" } }
+  /admin/reports/{reportId}/decision:
+    post:
+      summary: Resolve or dismiss a report with a reason
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { name: reportId, in: path, required: true, schema: { type: string, format: uuid } }
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, reason]
+              properties:
+                status: { type: string, enum: [IN_REVIEW, RESOLVED, DISMISSED] }
+                reason: { type: string, minLength: 5, maxLength: 1000 }
+      responses:
+        "200": { description: Updated report state and resolution note. }
+  /reports:
+    post:
+      summary: Submit a job report, user report, or platform complaint
+      security: [{ sessionCookie: [] }]
+      parameters:
+        - { $ref: "#/components/parameters/CsrfHeader" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ReportSubmission" }
+      responses:
+        "201": { description: Private report reference and current status. }
+        "400": { $ref: "#/components/responses/ApiError" }
+  /reports/mine:
+    get:
+      summary: List reports created by the signed-in worker or employer
+      security: [{ sessionCookie: [] }]
+      responses:
+        "200": { description: The caller's own reports, without other reporters' data. }
+  /worker/profile:
+    get:
+      summary: Read the current worker profile
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The authenticated worker's profile.
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+    post:
+      summary: Create the current worker profile if missing
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerProfileRequest"
+      responses:
+        "201":
+          description: The profile was created.
+        "409":
+          $ref: "#/components/responses/ApiError"
+    put:
+      summary: Update the current worker profile
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/WorkerProfileRequest"
+      responses:
+        "200":
+          description: The updated private profile and completion percentage.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/WorkerProfileResponse"
+        "400":
+          $ref: "#/components/responses/ApiError"
+  /worker/profile/photo:
+    get:
+      summary: Read the current worker's private profile photo
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Private JPEG or PNG image.
+          content:
+            image/jpeg: {}
+            image/png: {}
+    put:
+      summary: Replace the current worker's profile photo
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "204":
+          description: Photo replaced.
+    delete:
+      summary: Delete the current worker's profile photo
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "204":
+          description: Photo deleted.
+  /employer/profile:
+    get:
+      summary: Read the current employer profile
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: The authenticated employer's profile.
+        "401":
+          $ref: "#/components/responses/ApiError"
+        "403":
+          $ref: "#/components/responses/ApiError"
+    post:
+      summary: Create the current employer profile if missing
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployerProfileRequest"
+      responses:
+        "201":
+          description: The profile was created.
+        "409":
+          $ref: "#/components/responses/ApiError"
+    put:
+      summary: Update the current employer profile
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EmployerProfileRequest"
+      responses:
+        "200":
+          description: The private owner profile including residential address.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EmployerProfileResponse"
+  /public/profiles/workers/{profileId}:
+    get:
+      summary: Employer-only safe projection of an opted-in worker profile
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Does not include phone, date of birth, PIN, or gender.
+        "404":
+          $ref: "#/components/responses/ApiError"
+  /public/profiles/employers/{profileId}:
+    get:
+      summary: Worker-only safe projection of a public employer profile
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: profileId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Omits residential address, phone, email, and PIN.
+        "404":
+          $ref: "#/components/responses/ApiError"
+  /phone-verification/challenges:
+    post:
+      summary: Request phone OTP for the signed-in account's own number
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "200":
+          description: OTP challenge response.
+  /phone-verification/challenges/{challengeId}/verify:
+    post:
+      summary: Confirm a phone OTP without returning the verification grant
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+        - name: challengeId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Phone verification status.
+  /identity-verifications:
+    get:
+      summary: List the current user's own identity verification requests
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Current user's verification requests.
+    post:
+      summary: Submit an identity verification request with consent
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+      responses:
+        "201":
+          description: Request created with PENDING status.
+  /identity-verifications/{requestId}/evidence:
+    post:
+      summary: Upload private evidence to an owned pending request
+      security:
+        - sessionCookie: []
+      parameters:
+        - $ref: "#/components/parameters/CsrfHeader"
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        "201":
+          description: Private file metadata only; no public URL is returned.
+  /admin/profiles/workers/{userId}:
+    get:
+      summary: Admin-only worker profile review
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Authorized profile review response; access is written to the admin audit log.
+  /admin/profiles/employers/{userId}:
+    get:
+      summary: Admin-only employer profile review
+      security:
+        - sessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Authorized profile review response including residential address; access is written to the admin audit log.
+  /actuator/health:
+    get:
+      summary: Spring Boot health with database indicators
+      description: Prefer this endpoint for infrastructure readiness checks.
+      servers:
+        - url: /
+      responses:
+        "200":
+          description: Health status without component details.
+components:
+  parameters:
+    CsrfHeader:
+      name: X-CSRF-TOKEN
+      in: header
+      required: true
+      schema:
+        type: string
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+  schemas:
+    CsrfToken:
+      type: object
+      required: [token, headerName]
+      properties:
+        token:
+          type: string
+        headerName:
+          type: string
+          const: X-CSRF-TOKEN
+    OtpChallengeRequest:
+      type: object
+      required: [phoneNumber, purpose]
+      properties:
+        phoneNumber:
+          type: string
+        purpose:
+          type: string
+          enum: [WORKER_REGISTRATION, EMPLOYER_REGISTRATION, PASSWORD_RECOVERY]
+    OtpChallenge:
+      type: object
+      required: [challengeId, expiresAt, resendAfter, message]
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        expiresAt:
+          type: string
+          format: date-time
+        resendAfter:
+          type: string
+          format: date-time
+        message:
+          type: string
+        developmentCode:
+          type: [string, "null"]
+          description: Returned only by the development profile.
+    WorkerRegistration:
+      type: object
+      required: [phoneNumber, password, phoneVerificationGrant, fullName, dateOfBirth, city, locality]
+      properties:
+        phoneNumber: { type: string }
+        password: { type: string, format: password, minLength: 12 }
+        phoneVerificationGrant: { type: string }
+        fullName: { type: string, maxLength: 100 }
+        dateOfBirth: { type: string, format: date }
+        city: { type: string, maxLength: 80 }
+        locality: { type: string, maxLength: 100 }
+        preferredSalaryMin: { type: number, minimum: 0 }
+        preferredSalaryMax: { type: number, minimum: 0 }
+        skillsSummary: { type: string, maxLength: 1000 }
+    EmployerRegistration:
+      type: object
+      required: [phoneNumber, password, phoneVerificationGrant, displayName, city, locality]
+      properties:
+        phoneNumber: { type: string }
+        password: { type: string, format: password, minLength: 12 }
+        phoneVerificationGrant: { type: string }
+        displayName: { type: string, maxLength: 100 }
+        description: { type: string, maxLength: 1000 }
+        city: { type: string, maxLength: 80 }
+        locality: { type: string, maxLength: 100 }
+    SessionResponse:
+      type: object
+      required: [userId, maskedPhoneNumber, role, status, phoneVerified, createdAt]
+      properties:
+        userId: { type: string, format: uuid }
+        maskedPhoneNumber: { type: string }
+        role: { type: string, enum: [WORKER, EMPLOYER, ADMIN] }
+        status: { type: string, enum: [PENDING, ACTIVE, SUSPENDED] }
+        phoneVerified: { type: boolean }
+        createdAt: { type: string, format: date-time }
+    JobPostingRequest:
+      type: object
+      required: [title, category, description, dailyDuties, city, state, locality, postalCode, salaryMin, salaryMax, paymentFrequency, workStartTime, workEndTime, workingDaysPerWeek, weeklyRestDays, vacancies, experienceRequirements, preferredJoiningDate]
+      properties:
+        title: { type: string, maxLength: 100 }
+        category: { type: string, maxLength: 80 }
+        description: { type: string, minLength: 40, maxLength: 5000 }
+        dailyDuties: { type: string, minLength: 20, maxLength: 4000 }
+        city: { type: string, maxLength: 80 }
+        state: { type: string, maxLength: 100 }
+        locality: { type: string, maxLength: 100 }
+        postalCode: { type: string, pattern: "^[0-9]{6}$" }
+        salaryMin: { type: number, exclusiveMinimum: 0 }
+        salaryMax: { type: number, exclusiveMinimum: 0 }
+        paymentFrequency: { type: string, enum: [DAILY, WEEKLY, MONTHLY] }
+        workStartTime: { type: string, format: time }
+        workEndTime: { type: string, format: time }
+        workingDaysPerWeek: { type: integer, minimum: 1, maximum: 6 }
+        weeklyRestDays: { type: string, description: Comma-separated weekday names; count must match the weekly schedule. }
+        foodProvided: { type: boolean }
+        accommodationProvided: { type: boolean }
+        vacancies: { type: integer, minimum: 1, maximum: 100 }
+        experienceRequirements: { type: string, maxLength: 1000 }
+        preferredJoiningDate: { type: string, format: date }
+    JobPosting:
+      allOf:
+        - $ref: "#/components/schemas/JobPostingRequest"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            employerUserId: { type: string, format: uuid }
+            employer: { type: string, description: Public display name only. }
+            status: { type: string, enum: [DRAFT, ACTIVE, PAUSED, FILLED, EXPIRED, ARCHIVED] }
+            applicantCount: { type: integer, minimum: 0 }
+            duties: { type: array, items: { type: string } }
+            currency: { type: string, const: INR }
+            frequency: { type: string }
+            hours: { type: string }
+            workingDays: { type: string }
+            schedule: { type: string }
+            createdAt: { type: string, format: date-time }
+            expiresAt: { type: string, format: date-time }
+    JobSearchPage:
+      type: object
+      required: [content, totalElements, totalPages, number, size, hasNext]
+      properties:
+        content: { type: array, items: { $ref: "#/components/schemas/JobPosting" } }
+        totalElements: { type: integer }
+        totalPages: { type: integer }
+        number: { type: integer }
+        size: { type: integer }
+        hasNext: { type: boolean }
+    JobApplication:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        title: { type: string }
+        employer: { type: string }
+        workerName: { type: string }
+        city: { type: [string, "null"] }
+        locality: { type: [string, "null"] }
+        status: { type: string, enum: [PENDING, SHORTLISTED, ACCEPTED, REJECTED, WITHDRAWN] }
+        appliedAt: { type: string, format: date-time }
+        statusChangedAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    ApplicationStatusHistory:
+      type: object
+      properties:
+        previousStatus: { type: [string, "null"], enum: [PENDING, SHORTLISTED, ACCEPTED, REJECTED, WITHDRAWN, null] }
+        status: { type: string, enum: [PENDING, SHORTLISTED, ACCEPTED, REJECTED, WITHDRAWN] }
+        actorRole: { type: string, enum: [WORKER, EMPLOYER, SYSTEM] }
+        changedAt: { type: string, format: date-time }
+        note: { type: [string, "null"], maxLength: 500 }
+    JobApplicationDetail:
+      allOf:
+        - $ref: "#/components/schemas/JobApplication"
+        - type: object
+          properties:
+            job: { $ref: "#/components/schemas/JobPosting" }
+            history: { type: array, items: { $ref: "#/components/schemas/ApplicationStatusHistory" } }
+    EmployerApplicantDetail:
+      type: object
+      properties:
+        applicationId: { type: string, format: uuid }
+        jobId: { type: string, format: uuid }
+        jobTitle: { type: string }
+        status: { type: string, enum: [PENDING, SHORTLISTED, ACCEPTED, REJECTED, WITHDRAWN] }
+        appliedAt: { type: string, format: date-time }
+        statusChangedAt: { type: string, format: date-time }
+        workerName: { type: string }
+        city: { type: [string, "null"] }
+        locality: { type: [string, "null"] }
+        state: { type: [string, "null"] }
+        experienceYears: { type: [number, "null"] }
+        experienceSummary: { type: [string, "null"] }
+        skillsSummary: { type: [string, "null"] }
+        categories: { type: array, items: { type: string } }
+        skills: { type: array, items: { type: string } }
+        languages: { type: array, items: { type: string } }
+        workingHours: { type: [string, "null"] }
+        availability: { type: [string, "null"] }
+        identityVerificationStatus: { type: string, enum: [NOT_SUBMITTED, PENDING, VERIFIED, REJECTED] }
+        history: { type: array, items: { $ref: "#/components/schemas/ApplicationStatusHistory" } }
+    WorkerProfileRequest:
+      type: object
+      required: [fullName, dateOfBirth, city, locality, state, postalCode]
+      properties:
+        fullName: { type: string, maxLength: 100 }
+        dateOfBirth: { type: string, format: date, description: Must be age-eligible. }
+        gender: { type: [string, "null"], enum: [WOMAN, MAN, NON_BINARY, SELF_DESCRIBED, PREFER_NOT_TO_SAY, null] }
+        city: { type: string, maxLength: 80 }
+        locality: { type: string, maxLength: 100 }
+        state: { type: string, maxLength: 100 }
+        postalCode: { type: string, pattern: "^[0-9]{6}$" }
+        preferredSalaryMin: { type: [number, "null"], minimum: 0 }
+        preferredSalaryMax: { type: [number, "null"], minimum: 0 }
+        expectedSalary: { type: [number, "null"], minimum: 0 }
+        paymentFrequency: { type: [string, "null"], enum: [MONTHLY, WEEKLY, DAILY, HOURLY, null] }
+        experienceYears: { type: [number, "null"], minimum: 0 }
+        experienceSummary: { type: [string, "null"], maxLength: 2000 }
+        skillsSummary: { type: [string, "null"], maxLength: 1000 }
+        workingHours: { type: [string, "null"], maxLength: 100 }
+        availability: { type: [string, "null"], enum: [IMMEDIATELY, WITHIN_TWO_WEEKS, WITHIN_ONE_MONTH, NOT_AVAILABLE, null] }
+        visibility: { type: string, enum: [PRIVATE, VISIBLE_TO_EMPLOYERS] }
+        workCategories: { type: array, maxItems: 20, items: { type: string, maxLength: 80 } }
+        skills: { type: array, maxItems: 30, items: { type: string, maxLength: 80 } }
+        languages: { type: array, maxItems: 20, items: { type: string, maxLength: 50 } }
+        preferredLocations: { type: array, maxItems: 20, items: { $ref: "#/components/schemas/PreferredLocation" } }
+    PreferredLocation:
+      type: object
+      required: [city]
+      properties:
+        city: { type: string, maxLength: 80 }
+        locality: { type: [string, "null"], maxLength: 100 }
+        state: { type: [string, "null"], maxLength: 100 }
+        postalCode: { type: [string, "null"], pattern: "^[0-9]{6}$" }
+    WorkerProfileResponse:
+      allOf:
+        - $ref: "#/components/schemas/WorkerProfileRequest"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            userId: { type: string, format: uuid }
+            phoneNumber: { type: string }
+            phoneVerified: { type: boolean }
+            identityVerificationStatus: { type: string, enum: [NOT_SUBMITTED, PENDING, VERIFIED, REJECTED] }
+            completionPercentage: { type: integer, minimum: 0, maximum: 100 }
+            photoUrl: { type: [string, "null"] }
+    EmployerProfileRequest:
+      type: object
+      required: [displayName, city, locality, state, postalCode]
+      properties:
+        displayName: { type: string, maxLength: 100 }
+        email: { type: [string, "null"], format: email, maxLength: 254 }
+        description: { type: [string, "null"], maxLength: 1000 }
+        residentialAddress: { type: [string, "null"], maxLength: 300 }
+        city: { type: string, maxLength: 80 }
+        locality: { type: string, maxLength: 100 }
+        state: { type: string, maxLength: 100 }
+        postalCode: { type: string, pattern: "^[0-9]{6}$" }
+        propertyType: { type: [string, "null"], enum: [APARTMENT, INDEPENDENT_HOUSE, VILLA, OTHER, null] }
+        visibility: { type: [string, "null"], enum: [PRIVATE, PUBLIC, null] }
+    EmployerProfileResponse:
+      allOf:
+        - $ref: "#/components/schemas/EmployerProfileRequest"
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            userId: { type: string, format: uuid }
+            phoneNumber: { type: string }
+            phoneVerified: { type: boolean }
+            verificationStatus: { type: string, enum: [NOT_SUBMITTED, PENDING, VERIFIED, REJECTED] }
+            completionPercentage: { type: integer, minimum: 0, maximum: 100 }
+    HealthResponse:
+      type: object
+      required: [status, service, timestamp]
+      properties:
+        status:
+          type: string
+          example: UP
+        service:
+          type: string
+          example: saathi-backend
+        timestamp:
+          type: string
+          format: date-time
+    UserAccount:
+      type: object
+      required: [id, displayName, maskedPhoneNumber, role, status, phoneVerified, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: [string, "null"]
+        maskedPhoneNumber:
+          type: string
+          example: "••••••4321"
+        role:
+          type: string
+          enum: [WORKER, EMPLOYER, ADMIN]
+        status:
+          type: string
+          enum: [PENDING, ACTIVE, SUSPENDED]
+        phoneVerified:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    AdminDashboardStatistics:
+      type: object
+      required: [totalWorkers, totalEmployers, totalJobs, openJobs, filledJobs, pendingApplications, pendingWorkerVerifications, pendingEmployerVerifications, suspendedAccounts, reportedJobs, reportedUsers, openReports]
+      properties:
+        totalWorkers: { type: integer, format: int64 }
+        totalEmployers: { type: integer, format: int64 }
+        totalJobs: { type: integer, format: int64 }
+        openJobs: { type: integer, format: int64 }
+        filledJobs: { type: integer, format: int64 }
+        pendingApplications: { type: integer, format: int64 }
+        pendingWorkerVerifications: { type: integer, format: int64 }
+        pendingEmployerVerifications: { type: integer, format: int64 }
+        suspendedAccounts: { type: integer, format: int64 }
+        reportedJobs: { type: integer, format: int64 }
+        reportedUsers: { type: integer, format: int64 }
+        openReports: { type: integer, format: int64 }
+    AdminHistory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        eventType: { type: string }
+        previousValue: { type: [string, "null"] }
+        newValue: { type: [string, "null"] }
+        actorUserId: { type: [string, "null"], format: uuid }
+        reason: { type: string }
+        occurredAt: { type: string, format: date-time }
+    VerificationHistory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        role: { type: string, enum: [WORKER, EMPLOYER] }
+        status: { type: string, enum: [PENDING, VERIFIED, REJECTED] }
+        purpose: { type: string }
+        createdAt: { type: string, format: date-time }
+        decidedAt: { type: [string, "null"], format: date-time }
+        reviewerUserId: { type: [string, "null"], format: uuid }
+        decisionReason: { type: [string, "null"] }
+    JobModerationHistory:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        action: { type: string, enum: [KEEP, REMOVE] }
+        reason: { type: string }
+        administratorUserId: { type: string, format: uuid }
+        occurredAt: { type: string, format: date-time }
+    ReportSubmission:
+      type: object
+      required: [category, description]
+      properties:
+        jobId: { type: [string, "null"], format: uuid }
+        userId: { type: [string, "null"], format: uuid }
+        category: { type: string, maxLength: 60 }
+        description: { type: string, minLength: 10, maxLength: 2000 }
+    Report:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        jobId: { type: [string, "null"], format: uuid }
+        userId: { type: [string, "null"], format: uuid }
+        subject: { type: string }
+        category: { type: string }
+        description: { type: string }
+        status: { type: string, enum: [OPEN, IN_REVIEW, RESOLVED, DISMISSED] }
+        createdAt: { type: string, format: date-time }
+        resolvedAt: { type: [string, "null"], format: date-time }
+        resolutionReason: { type: [string, "null"] }
+    ApiError:
+      type: object
+      required: [timestamp, status, code, message, fieldErrors, path, requestId]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        code:
+          type: string
+        message:
+          type: string
+        fieldErrors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              code:
+                type: string
+        path:
+          type: string
+        requestId:
+          type: string
+          format: uuid
+  responses:
+    ApiError:
+      description: Consistent API error response.
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"

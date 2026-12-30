@@ -1,0 +1,13 @@
+[Unit]
+Description=Send a Saathi operations failure notification (%i)
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/opt/saathi/deploy/notify-ops.sh %i
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+NoNewPrivileges=true

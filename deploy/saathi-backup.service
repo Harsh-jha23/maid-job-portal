@@ -1,0 +1,17 @@
+[Unit]
+Description=Encrypted offsite Saathi production backup
+Wants=network-online.target
+After=network-online.target docker.service
+OnFailure=saathi-notify@backup.service
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+UMask=0077
+ExecStart=/opt/saathi/deploy/backup.sh
+PrivateTmp=true
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+ReadWritePaths=/opt/saathi/backups

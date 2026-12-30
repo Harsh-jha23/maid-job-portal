@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Review phone and optional identity verification."><title>Verification — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script><link rel="icon" href="/favicon.svg" type="image/svg+xml"></head>
+<body data-page="worker-verification" data-role="worker">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Worker workspace</span><h1>Verification</h1><p>This public demo uses a synthetic verification request. Phone OTP and all file uploads are disabled.</p></div></header>
+    <section class="notice-card mb-20"><h3>Demo-only verification</h3><p>The pending request shown here contains no identity evidence. Review decisions are a product walkthrough only. Never upload real identity documents or enter personal identifiers.</p></section>
+    <div class="grid-2">
+      <section class="card"><div class="card-header"><h2>Demo login ID</h2><span class="status-badge status-badge--neutral" data-phone-status>Checking status…</span></div><p>The public demo uses a fictional login ID, not a real phone number. No phone is verified, no code is sent, and no SMS provider is configured.</p></section>
+      <section class="card"><div class="card-header"><h2>Identity verification</h2><span class="status-badge status-badge--neutral" data-identity-status>Loading…</span></div><p>Only a synthetic request is shown.</p><div data-identity-history></div></section>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

@@ -12,9 +12,9 @@
 - Store times in UTC and convert for display. Store currency explicitly.
 - Use soft/state-based account and job lifecycle handling where audit or
   application history must remain available.
-- Treat the following as a logical design, not an already-created schema.
-  Exact SQL types, naming, retention, and migration ordering are implementation
-  work.
+- The tables below describe the target model. The current implementation is
+  migrated by Flyway V1–V7; several names are intentionally more specific than
+  the target model.
 
 ## Entity relationship diagram
 
@@ -50,8 +50,9 @@ erDiagram
 ```
 
 The reviewer and report-target relationships above are optional roles of the
-`users` and `jobs` relationships. `REPORTS` must target exactly one of a user
-or a job. A verification request may have no reviewer until it is decided.
+`users` and `jobs` relationships. A report targets at most one user or job;
+general platform complaints may be unscoped. A verification request may have
+no reviewer until it is decided.
 
 ## Tables
 
@@ -97,6 +98,17 @@ not be shown publicly.
 | `job_categories` | FKs `job_id`, `category_id`; composite PK. A job may request multiple categories. |
 | `job_working_days` | FKs `job_id`, `day_of_week`; composite PK. Use a check/enum domain for valid day values. |
 
+The implemented V4 `jobs` table currently stores one category per posting,
+coarse city/state/locality/PIN, salary bounds, payment frequency, start/end
+times plus indexed working minutes, working-day count/rest-day names, benefits,
+vacancies, experience requirements, preferred joining date, lifecycle status,
+expiry, and timestamps. Its actual status values are `DRAFT`, `ACTIVE`,
+`PAUSED`, `FILLED`, `ARCHIVED`, and moderator-only `REMOVED`; `EXPIRED` is derived when an active row's
+`expires_at` is reached. Exact residential addresses and private employer
+contact information are not stored in job rows. Migrations also add focused
+indexes for location, PIN, category, salary, frequency, working hours, expiry,
+employer ownership, and duplicate-posting checks.
+
 The employer owns each job through `jobs.employer_user_id`. Authorization must
 check that ownership in the service for every read or mutation of a private job
 or its applicants.
@@ -105,13 +117,24 @@ or its applicants.
 
 | Table | Important columns and constraints |
 |---|---|
-| `job_applications` | `id` PK; `job_id` FK; `worker_user_id` FK; status (`SUBMITTED`, `SHORTLISTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`); applied/updated timestamps; optional decision timestamp. UNIQUE (`job_id`, `worker_user_id`) prevents duplicate applications. |
-| `saved_jobs` | FKs `worker_user_id`, `job_id`; composite PK. `created_at`. A worker can save a job once. |
+| `job_applications` | `id` PK; `job_id` FK; `worker_user_id` FK; status (`PENDING`, `SHORTLISTED`, `ACCEPTED`, `REJECTED`, `WITHDRAWN`); created/updated/status-changed timestamps. UNIQUE (`job_id`, `worker_user_id`) prevents duplicate applications, including after withdrawal. |
+| `job_application_status_history` | `id` PK; `application_id` FK; nullable previous status; new status; actor user and role; change timestamp; optional note. Append-only workflow history. |
+| `saved_jobs` | `id` PK; `worker_user_id` FK; `job_id` FK; created/updated timestamps. UNIQUE (`worker_user_id`, `job_id`) makes save idempotent. |
 
-Enforce allowed application state transitions in the service, not just by
-accepting arbitrary status values. Preserve history either in an application
-status history table or in audit events if the product needs a full timeline;
-confirm the desired history/retention before implementation.
+V4 creates applications, V5 upgrades the lifecycle and status history, and V6
+creates saved-job bookmarks. Service authorization scopes worker reads and withdrawals to
+the applicant, and employer reads/decisions to the owner of the associated job.
+V5 migrates legacy `SUBMITTED` rows to `PENDING`, backfills status timestamps
+and a system-attributed initial history event, and adds status/history indexes
+and integrity checks. V6 uses a unique worker/job pair and supporting indexes.
+V7 adds `user_reports`, `job_moderation_events`, and `admin_audit_events`.
+Reports constrain their target to at most one job or user (or no target for a
+general complaint), and index their status and target queues. Moderation history
+stores the admin, action, required reason, and timestamp. Administrative audit
+events identify actor, action, resource, reason, and time without copying
+passwords, OTPs, session material, private-file tokens, or evidence contents.
+V7 also constrains job states and adds `REMOVED` for listings taken down by an
+administrator.
 
 ### Verification and trust
 
@@ -119,8 +142,9 @@ confirm the desired history/retention before implementation.
 |---|---|
 | `verification_requests` | `id` PK; `subject_user_id` FK; `request_type`; status (`SUBMITTED`, `IN_REVIEW`, `APPROVED`, `REJECTED`, `CANCELLED`); `consented_at`; submitted/decided timestamps; nullable `reviewer_user_id` FK to `users`; decision reason/code; timestamps. |
 | `verification_documents` | `id` PK; `verification_request_id` FK; opaque `storage_key` UNIQUE; document type; upload time; optional checksum/content type/size; scan status; deletion timestamp. Never store a public URL or document content in this table. |
-| `reports` | `id` PK; `reporter_user_id` FK; nullable `target_user_id` FK; nullable `target_job_id` FK; category; description; status (`OPEN`, `UNDER_REVIEW`, `RESOLVED`, `DISMISSED`); assigned admin FK; outcome; timestamps. CHECK exactly one target is set. |
-| `admin_audit_logs` | `id` PK; `admin_user_id` FK; action; target type and ID; timestamp; request/correlation ID; minimal structured metadata. Append-only in application behavior; never put OTPs, passwords, document contents, or unnecessary PII in metadata. |
+| `user_reports` | Reporter FK; optional job/user target; category/description; `OPEN`, `IN_REVIEW`, `RESOLVED`, or `DISMISSED`; optional resolver/reason/time. CHECK disallows two targets and permits neither target only for `COMPLAINT`. |
+| `job_moderation_events` | Job FK; admin FK; `KEEP`/`REMOVE`; required reason and timestamp. |
+| `admin_audit_events` | Admin FK; action, resource type/ID, required reason, timestamp. Append-only through application behavior; no sensitive secrets or document bytes. |
 
 Verification documents require a separate storage lifecycle and access-control
 policy. A document reference in MySQL is not sufficient authorization to
@@ -142,7 +166,8 @@ download the object.
 - A worker may save many jobs; the unique pair prevents duplicate saved rows.
 - A user may submit multiple verification requests over time. Each request can
   have multiple private document references and at most one final reviewer.
-- A report has one reporter and exactly one target: either a user or a job.
+- A report has one reporter and at most one target: a user, a job, or no target
+  for a general platform complaint.
 - Admin audit events reference the acting admin and identify the target without
   copying its full sensitive record.
 

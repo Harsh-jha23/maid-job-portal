@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Manage active and expired job postings."><title>Manage jobs — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="employer-manage-jobs" data-role="employer">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Employer workspace</span><h1>Manage job postings</h1><p>Keep listings current and review applicants for your household’s roles.</p></div><a class="btn btn-primary" href="/employer-create-job.html">＋ Create a job</a></header>
+    <div class="toolbar"><div class="toolbar-group"><label for="job-status-filter" class="field-label">Status</label><select id="job-status-filter" class="toolbar-select"><option>All jobs</option><option>Active</option><option>Expired</option><option>Draft</option><option>Paused</option><option>Filled</option><option>Archived</option></select></div><span class="muted small">Expired jobs no longer accept new applications.</span></div>
+    <div class="table-card"><div class="table-wrap"><table><caption class="visually-hidden">Your job postings</caption><thead><tr><th>Job</th><th>Pay</th><th>Applicants</th><th>Status</th><th>Actions</th></tr></thead><tbody data-employer-jobs></tbody></table></div></div>
+  </main><div data-site-footer></div>
+</body>
+</html>

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Your Saathi worker dashboard."><title>Worker dashboard — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="worker-dashboard" data-role="worker">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <section class="dashboard-welcome"><div><span class="eyebrow eyebrow--light">Worker workspace</span><h1>Welcome, <span data-worker-name>worker</span></h1><p>Your next opportunity may be just around the corner.</p></div><a class="btn btn-light" href="/worker-browse-jobs.html">Browse jobs <span aria-hidden="true">→</span></a></section>
+    <section class="stats-grid" aria-label="Your activity">
+      <article class="stat-card"><span>Applications</span><strong data-dashboard-stat="applications">—</strong><small>Across your recent searches</small></article>
+      <article class="stat-card"><span>Saved jobs</span><strong data-dashboard-stat="savedJobs">—</strong><small>Keep comparing opportunities</small></article>
+      <article class="stat-card"><span>Profile strength</span><strong data-dashboard-stat="profileCompletion">—</strong><small><a href="/worker-edit-profile.html">Complete your profile</a></small></article>
+      <article class="stat-card"><span data-dashboard-phone-label>Phone status</span><strong class="font-20" data-dashboard-phone-status>—</strong><small>Identity review is separate</small></article>
+    </section>
+    <div class="dashboard-grid">
+      <section class="card"><div class="card-header"><h2>Jobs picked for you</h2><a href="/worker-browse-jobs.html">See all →</a></div><div class="job-list" data-job-list><article class="job-card"><h3>Loading jobs…</h3></article></div></section>
+      <aside class="card"><div class="card-header"><h2>Your next steps</h2></div><ul class="checklist"><li><span class="checkmark">✓</span><span>Phone number confirmed</span></li><li><span class="checkmark">2</span><span>Add your preferred work days and hours</span></li><li><span class="checkmark">3</span><span>Explore local opportunities</span></li></ul><hr class="divider"><a class="btn btn-secondary btn-block" href="/worker-edit-profile.html">Improve your profile</a></aside>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

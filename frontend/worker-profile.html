@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="View your Saathi worker profile."><title>My profile — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="worker-profile" data-role="worker">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Worker workspace</span><h1>My profile</h1><p>Review the information you share with potential employers.</p></div><a class="btn btn-primary" href="/worker-edit-profile.html">Edit profile</a></header>
+    <section class="profile-header"><div class="avatar" aria-hidden="true" data-worker-initials>—</div><div><h1 data-worker-name>Loading profile…</h1><p data-worker-subtitle>Worker profile</p><p class="mt-7"><span class="status-badge status-badge--neutral" data-phone-status>Loading phone status…</span> <span class="status-badge status-badge--neutral" data-identity-status>Loading identity status…</span></p><label class="small" for="worker-profile-progress">Profile completion</label><progress id="worker-profile-progress" max="100" value="0" data-profile-completion></progress></div><img class="avatar" data-worker-photo alt="Worker profile photo" hidden></section>
+    <div class="grid-2">
+      <section class="card"><div class="card-header"><h2>Work preferences</h2></div><div data-worker-profile-summary></div></section>
+       <section class="card"><div class="card-header"><h2>Skills and experience</h2></div><div data-worker-profile-details>Loading profile details…</div></section>
+      <section class="card"><div class="card-header"><h2>Contact privacy</h2></div><p>Your phone number is private and is not shown on public job listings.</p><p class="small muted">Phone verification does not mean your identity has been verified.</p></section>
+      <section class="notice-card"><h3>Demo verification</h3><p>This is a synthetic profile. Real identity verification and document uploads are disabled.</p><a class="text-link" href="/worker-verification.html">View synthetic verification status →</a></section>
+    </div>
+  </main><div data-site-footer></div>
+</body>
+</html>

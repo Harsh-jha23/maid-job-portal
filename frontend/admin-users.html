@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Review Saathi worker and employer accounts."><title>User management — Saathi</title><link rel="stylesheet" href="/assets/css/styles.css"><script type="module" src="/assets/js/app.js"></script>  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+</head>
+<body data-page="admin-users" data-role="admin">
+  <div data-site-header></div><div data-role-nav></div>
+  <main id="main-content" class="page-main container">
+    <header class="page-heading"><div><span class="eyebrow">Admin workspace</span><h1>User management</h1><p>Review account status and take documented actions when required.</p></div></header>
+    <form class="search-panel" data-form="admin-user-search" novalidate><div class="field field--full"><label for="user-search">Search by name or phone</label><input id="user-search" name="search" placeholder="Search users"></div><div class="field"><label for="user-role-filter">Role</label><select id="user-role-filter" name="role"><option value="">Workers and employers</option><option value="WORKER">Worker</option><option value="EMPLOYER">Employer</option></select></div><div class="field"><label for="user-status-filter">Status</label><select id="user-status-filter" name="status"><option value="">All statuses</option><option value="ACTIVE">Active</option><option value="PENDING">Pending</option><option value="SUSPENDED">Suspended</option></select></div><button class="btn btn-primary" type="submit">Search</button></form>
+    <div class="table-card"><div class="table-wrap"><table><caption class="visually-hidden">Worker and employer accounts</caption><thead><tr><th>Account</th><th>Role</th><th>Phone</th><th>Status</th><th>Action</th></tr></thead><tbody data-admin-users></tbody></table></div></div>
+    <p class="small muted mt-14">Phone numbers are masked in this preview. Account suspension and reinstatement decisions require a reason and audit record.</p>
+  </main><div data-site-footer></div>
+</body>
+</html>

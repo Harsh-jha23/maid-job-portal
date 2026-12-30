@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create a synthetic Saathi employer demo account.">
+  <title>Create an employer demo account — Saathi</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <script type="module" src="/assets/js/app.js"></script>
+</head>
+<body data-page="employer-register">
+  <div data-site-header></div>
+  <main id="main-content" class="page-main container">
+    <section class="auth-shell">
+      <aside class="auth-aside">
+        <a class="brand" href="/index.html"><span class="brand-mark" aria-hidden="true">S</span><span>Saathi<small>Work with dignity</small></span></a>
+        <div class="auth-aside-copy">
+          <span class="eyebrow eyebrow--light">Employer demo</span>
+          <h1>Explore the hiring experience.</h1>
+          <p>Create a temporary synthetic account to review the employer dashboard and sample applicants.</p>
+        </div>
+        <p class="small">No phone number, real name, home address, OTP, or identity document is requested.</p>
+      </aside>
+      <div class="auth-content">
+        <span class="eyebrow">Public demo</span>
+        <h1>Create an employer demo account</h1>
+        <p class="muted">Choose a password. Saathi creates a fictional household profile and a demo login ID.</p>
+        <form data-form="demo-account" data-role="employer" novalidate>
+          <div class="field">
+            <label for="employer-demo-password">Create password</label>
+            <input id="employer-demo-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <span class="field-hint">Use at least 12 characters. Do not reuse a real account password.</span>
+            <span class="field-error" aria-live="polite"></span>
+          </div>
+          <div class="field">
+            <label for="employer-demo-confirm-password">Confirm password</label>
+            <input id="employer-demo-confirm-password" name="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+            <span class="field-error" aria-live="polite"></span>
+          </div>
+          <div class="form-actions">
+            <button class="btn btn-primary btn-block" type="submit">Create demo account</button>
+          </div>
+        </form>
+        <section class="notice-card" data-demo-account-result hidden tabindex="-1" aria-live="polite">
+          <h2>Employer demo account ready</h2>
+          <p data-demo-account-name></p>
+          <p>Your synthetic login ID: <code data-demo-account-login-id></code></p>
+          <p class="small">Save this ID with the password you chose. It is not a phone number and cannot receive calls or messages.</p>
+          <div class="form-actions">
+            <a class="btn btn-primary" data-demo-account-continue href="/employer-dashboard.html">Continue to dashboard</a>
+            <a class="btn btn-secondary" href="/employer-login.html">Sign in later</a>
+          </div>
+        </section>
+        <div class="security-note"><span aria-hidden="true">⌑</span><span>This account and its profile are temporary synthetic demo data. They are deleted when the demo backend restarts.</span></div>
+        <p class="auth-support">Already hiring with Saathi? <a href="/employer-login.html">Sign in</a></p>
+      </div>
+    </section>
+  </main>
+  <div data-site-footer></div>
+</body>
+</html>

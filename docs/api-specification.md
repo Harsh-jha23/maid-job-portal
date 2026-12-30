@@ -8,8 +8,10 @@
 - Authentication uses a server-side session cookie. Mutating requests require
   the configured CSRF token.
 - Require both the correct role and ownership of the specific resource.
-- API endpoint inventory is a design contract, not an implemented or tested
-  API. Request fields and response schemas will be finalized with each feature.
+- Authentication, worker/employer profiles, phone and identity verification,
+  job posting/search, application lifecycle, saved jobs, reporting, verification
+  review, account administration, job moderation, statistics, and audit history
+  are implemented.
 
 ### Response and error shape
 
@@ -48,6 +50,8 @@ or private fields in errors.
 | `POST /api/v1/auth/sessions` | Public, rate-limited | Authenticate phone/password and establish server-side session; reject suspended accounts. |
 | `GET /api/v1/auth/session` | Authenticated | Return the current user's safe account summary and role(s). |
 | `DELETE /api/v1/auth/session` | Authenticated + CSRF | End the server-side session. |
+| `PUT /api/v1/auth/password` | Authenticated + CSRF | Change password after checking the current password; invalidate sessions through credential-version revocation. |
+| `POST /api/v1/auth/password-recovery` | Public + CSRF, rate-limited | Change a password using a single-use `PASSWORD_RECOVERY` OTP grant; invalidate previous sessions. |
 | `GET /api/v1/auth/csrf` | Public or session-aware | Provide the CSRF token/bootstrap contract required by the chosen Spring Security configuration. |
 
 The worker and employer pages may have separate registration/login screens while
@@ -55,31 +59,45 @@ using shared session infrastructure. Requested role must be checked against the
 account's assigned role. Phone OTP is not an implicit login or identity
 verification mechanism unless that is separately designed and approved.
 
+The current request contract uses `phoneNumber` and enum purposes
+`WORKER_REGISTRATION`, `EMPLOYER_REGISTRATION`, `PASSWORD_RECOVERY`, and
+authenticated `PHONE_VERIFICATION`.
+Challenge responses contain an opaque challenge ID and expiry/cooldown times.
+Only the `dev` profile may include a `developmentCode`; production responses
+never disclose an OTP. Verification returns an opaque grant that is bound to the
+verified phone and purpose, stored as a keyed hash, expires after ten minutes,
+and can be consumed only once.
+
+Worker registration accepts `phoneNumber`, `password`,
+`phoneVerificationGrant`, `fullName`, `dateOfBirth`, `city`, `locality`, and
+optional pay preferences/skills. Employer registration accepts
+`phoneNumber`, `password`, `phoneVerificationGrant`, `displayName`, optional
+`description`, `city`, and `locality`. Public registration cannot create an
+administrator.
+
+Before any state-changing request, fetch `GET /api/v1/auth/csrf` and send its
+`token` value in the `X-CSRF-TOKEN` header. The browser must use same-origin
+credentials. Fetch a fresh token after login/logout or password updates because
+those operations rotate or invalidate session security state.
+
 ## Worker endpoints
 
 All require an active authenticated `WORKER` unless marked public.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/v1/worker/profile` | Read the current worker's private profile and verification status. |
-| `PUT /api/v1/worker/profile` | Update allowed personal details and work preferences; date of birth changes require a separate reviewed process. Never allow changing account role or verification decision. |
-| `GET /api/v1/worker/experiences` | List the current worker's experience records. |
-| `POST /api/v1/worker/experiences` | Add an experience record. |
-| `PUT /api/v1/worker/experiences/{experienceId}` | Update an owned experience record. |
-| `DELETE /api/v1/worker/experiences/{experienceId}` | Remove an owned experience record subject to retention rules. |
-| `GET /api/v1/work-categories` | List active categories. |
-| `GET /api/v1/jobs` | Public published-job search; supports `city`, `locality`, `postalCode`, salary bounds, `category`, `hours`, `accommodation`, `page`, and `size`. Returns coarse location only. |
-| `GET /api/v1/jobs/{jobId}` | Read a published job's public-safe details. |
-| `POST /api/v1/jobs/{jobId}/applications` | Apply to a published, unexpired job; one application per worker/job. |
-| `GET /api/v1/worker/applications` | List the current worker's applications and statuses. |
-| `GET /api/v1/worker/applications/{applicationId}` | Read an owned application. |
-| `POST /api/v1/worker/applications/{applicationId}/withdrawal` | Request withdrawal if allowed by the application state policy. |
-| `GET /api/v1/worker/saved-jobs` | List the worker's saved jobs. |
-| `PUT /api/v1/worker/saved-jobs/{jobId}` | Save a published job. |
-| `DELETE /api/v1/worker/saved-jobs/{jobId}` | Unsave a job. |
-| `POST /api/v1/worker/verification-requests` | Submit a consented identity-verification request. |
-| `GET /api/v1/worker/verification-requests` | View the worker's own verification request statuses. |
-| `POST /api/v1/worker/verification-requests/{requestId}/documents` | Upload an approved document to the worker's own open request through a protected private-storage flow. |
+| `GET /api/v1/worker/profile` | Read the signed-in worker's private profile, verified phone state, completion percentage, and identity status. |
+| `POST /api/v1/worker/profile` | Create a profile for an account that does not yet have one. Registration normally creates it; duplicate creation returns `409`. |
+| `PUT /api/v1/worker/profile` | Update the owner's personal, location, work, pay, preference, visibility, and optional gender fields. Date of birth is age-validated. The phone number and verification decisions cannot be edited here. |
+| `GET /api/v1/worker/profile/photo` | Read the owner's private profile photo. |
+| `PUT /api/v1/worker/profile/photo` | Replace the owner's JPEG/PNG photo (maximum 2 MB). |
+| `DELETE /api/v1/worker/profile/photo` | Delete the owner's profile photo. |
+| `GET /api/v1/public/profiles/workers/{profileId}` | Employer-only safe projection, available only when the worker opts into employer visibility. It omits phone, full date of birth, PIN, and gender. |
+| `GET /api/v1/public/profiles/workers/{profileId}/photo` | Employer-only photo access for an opted-in, active worker profile. |
+| `POST /api/v1/identity-verifications` | Submit a consented identity-verification request. |
+| `GET /api/v1/identity-verifications` | View the signed-in worker's own identity request statuses. |
+| `POST /api/v1/identity-verifications/{requestId}/evidence` | Upload PDF/JPEG/PNG evidence (maximum 5 MB) to an owned pending request. |
+| `DELETE /api/v1/identity-verifications/{requestId}/evidence/{evidenceId}` | Delete the owner's uploaded evidence and invalidate its outstanding access grants. |
 
 ## Employer endpoints
 
@@ -87,42 +105,100 @@ All require an active authenticated `EMPLOYER`.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/v1/employer/profile` | Read the current employer's profile; private address fields are not returned by default. |
-| `PUT /api/v1/employer/profile` | Update the employer's profile, excluding the separately managed residential address. |
-| `GET /api/v1/employer/private-address` | Read the current employer's own residential address. |
-| `PUT /api/v1/employer/private-address` | Create or update the current employer's restricted residential address. |
-| `POST /api/v1/employer/verification-requests` | Submit an identity-verification request with consent. |
-| `GET /api/v1/employer/verification-requests` | View own verification status. |
-| `POST /api/v1/employer/verification-requests/{requestId}/documents` | Upload an approved document to the employer's own open request through a protected private-storage flow. |
-| `POST /api/v1/employer/jobs` | Create a draft or publish a job according to validation/moderation rules. |
-| `GET /api/v1/employer/jobs` | List only the current employer's jobs, including active/expired status. |
-| `GET /api/v1/employer/jobs/{jobId}` | Read an owned job and its private details. |
-| `PUT /api/v1/employer/jobs/{jobId}` | Update an owned job; enforce state and re-moderation policy. |
-| `POST /api/v1/employer/jobs/{jobId}/publication` | Publish an eligible job. |
-| `POST /api/v1/employer/jobs/{jobId}/closure` | Close an owned job. |
-| `GET /api/v1/employer/jobs/{jobId}/applications` | List applicants for an owned job; return only necessary worker details. |
-| `PATCH /api/v1/employer/jobs/{jobId}/applications/{applicationId}` | Shortlist, accept, or reject an applicant subject to state and ownership checks. |
+| `GET /api/v1/employer/profile` | Read the signed-in employer's profile, including their own residential address. This is not a public profile response. |
+| `POST /api/v1/employer/profile` | Create an employer profile for an account that does not have one. Registration normally creates it; duplicate creation returns `409`. |
+| `PUT /api/v1/employer/profile` | Update the owner's contact, email, address, location, property type, and visibility. |
+| `GET /api/v1/public/profiles/employers/{profileId}` | Worker-only safe projection when the employer chooses `PUBLIC`; omits residential address, phone, email, and PIN. |
+| `POST /api/v1/identity-verifications` | Submit a consented identity-verification request. |
+| `GET /api/v1/identity-verifications` | View the signed-in employer's own identity request statuses. |
+| `POST /api/v1/identity-verifications/{requestId}/evidence` | Upload PDF/JPEG/PNG evidence (maximum 5 MB) to an owned pending request. |
+| `DELETE /api/v1/identity-verifications/{requestId}/evidence/{evidenceId}` | Delete the owner's uploaded evidence and invalidate its outstanding access grants. |
 
-Exact residential address disclosure is deliberately not included as a
-general-purpose endpoint. Add a narrowly authorized sharing endpoint only
-after the sharing stage, consent, and audit policy are agreed.
+Exact residential address is returned only by the authenticated owner profile
+endpoint and the admin profile-review endpoint. It is not present in the
+worker/employer public projections, job listings, or public-facing APIs.
 
-Verification-document uploads use a bounded multipart upload contract rather
-than JSON. The API validates the request owner, verification state, file size,
-and file content before placing the file in private storage; it never writes
-the upload into the static frontend directory.
+Phone verification is independent of identity review:
+
+| Method and path | Purpose |
+|---|---|
+| `POST /api/v1/phone-verification/challenges` | Authenticated worker/employer requests an OTP for their own account phone. |
+| `POST /api/v1/phone-verification/challenges/{challengeId}/verify` | Confirm the OTP; the one-time grant is consumed server-side and is never returned to the browser. |
+
+Evidence uses bounded multipart upload. The API checks ownership, pending
+request state, size, and file signature. Files are stored outside static
+content behind `PrivateEvidenceStorage`; the local implementation applies
+owner-only POSIX permissions or filesystem ACLs. Admins list pending requests
+at `GET /api/v1/admin/verification-requests`, inspect metadata at
+`GET /api/v1/admin/verification-requests/{requestId}/evidence`, and decide with
+`POST /api/v1/admin/verification-requests/{requestId}/decision` using
+`{"status":"VERIFIED"|"REJECTED","reason":"..."}`. Opening a document requires
+a reason via `POST /api/v1/admin/verification-requests/evidence/{evidenceId}/access-link`.
+That returns a two-minute, single-use bearer path at
+`GET /api/v1/private-files/{token}`; the response is attachment-only,
+`no-store`, and `nosniff`. Treat the path as a secret and do not log or share it.
+
+## Job posting, search, and applications
+
+| Method and path | Access | Purpose |
+|---|---|---|
+| `GET /api/v1/jobs` | Public | Search active, unexpired jobs from active employers. Supports city, locality, PIN, category, overlapping salary range, payment frequency, daily-hours bounds, accommodation, food, title/description search, `NEWEST`/`RELEVANCE` sort, and pagination (maximum page size 50). |
+| `GET /api/v1/jobs/{jobId}` | Public | Read complete public listing details. Does not include employer private profile fields. |
+| `POST /api/v1/employer/jobs` | Employer + CSRF | Create a fully validated draft. |
+| `GET /api/v1/employer/jobs` | Employer | List the employer's own jobs, optionally filtered by status; `EXPIRED` is computed from its expiry timestamp. |
+| `GET /api/v1/employer/jobs/{jobId}` | Owner employer | Read an owned posting for editing. |
+| `PUT /api/v1/employer/jobs/{jobId}` | Owner employer + CSRF | Edit an owned draft, active, paused, or expired posting. Filled and archived jobs are immutable. |
+| `POST /api/v1/employer/jobs/{jobId}/publication` | Owner employer + CSRF | Publish or reopen; suspended accounts cannot publish. Reopening renews the 30-day listing window. |
+| `POST /api/v1/employer/jobs/{jobId}/status` | Owner employer + CSRF | Pause an active listing or mark an active/paused listing filled. |
+| `DELETE /api/v1/employer/jobs/{jobId}` | Owner employer + CSRF | Archive without physically deleting the posting. |
+| `GET /api/v1/employer/jobs/{jobId}/applications` | Owner employer | View applicants for that employer's own job; phone numbers are not returned. |
+| `GET /api/v1/employer/jobs/{jobId}/applications/{applicationId}` | Owner employer | Read an applicant's work profile, experience, skills, coarse verification status, and application timeline. Excludes contact data, birth date, exact address, and evidence. |
+| `PATCH /api/v1/employer/jobs/{jobId}/applications/{applicationId}` | Owner employer + CSRF | Shortlist, accept, or reject with an optional audited note. |
+| `POST /api/v1/jobs/{jobId}/applications` | Worker + CSRF | Submit one application to an open job; duplicate applications conflict even after withdrawal. |
+| `GET /api/v1/worker/applications` | Worker | List the signed-in worker's applications and current status. |
+| `GET /api/v1/worker/applications/{applicationId}` | Applicant worker | Read application/job details and the complete status timeline. |
+| `POST /api/v1/worker/applications/{applicationId}/withdraw` | Applicant worker + CSRF | Withdraw a pending or shortlisted application. |
+| `GET /api/v1/worker/saved-jobs` | Worker | List saved jobs that remain open. |
+| `PUT /api/v1/worker/saved-jobs/{jobId}` | Worker + CSRF | Save an open job (idempotent). |
+| `DELETE /api/v1/worker/saved-jobs/{jobId}` | Worker + CSRF | Remove a saved job (idempotent). |
+
+Application status starts at `PENDING`. Employers can transition `PENDING` to
+`SHORTLISTED`, `ACCEPTED`, or `REJECTED`; `SHORTLISTED` can transition to
+`ACCEPTED` or `REJECTED`. Workers can withdraw while `PENDING` or
+`SHORTLISTED`. Accepted, rejected, and withdrawn applications are terminal.
+Every transition records its previous/new status, actor, role, timestamp, and
+optional note in `job_application_status_history`. Accepting enough workers to
+fill the posting's vacancy count marks that job `FILLED`. Withdrawn applications
+keep their unique worker/job pair, so the same worker cannot reapply.
+
+Job writes require title/category, complete description, detailed duties,
+coarse location, 6-digit PIN, valid salary range and daily/weekly/monthly
+frequency, same-day start/end time, consistent working/rest days, benefits,
+vacancies, experience requirements, and a non-past preferred joining date.
+Duplicate employer/title/city/locality draft or open listings are rejected.
+Expired, paused, filled, and archived listings are never included in public
+search or public detail responses.
+
+The browser serializes filters as URL query parameters in `assets/js/api.js`.
+The backend validates and normalizes them, then Spring Data JPA applies the
+filters and page limit in a MySQL query using location, category, status/expiry,
+salary, frequency, and working-hours indexes. The API returns a page envelope;
+the browser renders the current page and uses its total-page metadata for
+navigation. `RELEVANCE` prioritizes exact city, locality, and PIN matches, then
+uses newest-first ordering.
 
 ## Reporting endpoints
 
 | Method and path | Access | Purpose |
 |---|---|---|
-| `POST /api/v1/reports` | Authenticated worker/employer | Report a job or account with a category and description. |
-| `GET /api/v1/admin/reports` | Admin | Search/filter reports by status and assignment. |
-| `GET /api/v1/admin/reports/{reportId}` | Admin | Read a report and relevant case data. |
-| `PATCH /api/v1/admin/reports/{reportId}` | Admin | Assign, investigate, resolve, or dismiss with an outcome. |
+| `POST /api/v1/reports` | Worker or employer + CSRF | Report one job, one user, or submit a general `COMPLAINT` with a category and description. |
+| `GET /api/v1/reports/mine` | Worker or employer | Track reports created by the signed-in user. |
+| `GET /api/v1/admin/reports` | Admin | Review reports and complaints; reporter identity is omitted from the response. |
+| `POST /api/v1/admin/reports/{reportId}/decision` | Admin + CSRF | Move an open report to `IN_REVIEW`, or resolve/dismiss it with a required reason. |
 
-Reporter identity and report content are private case data; do not expose them
-to the reported party by default.
+Report targets must reference an existing job or non-admin account, or neither
+for a general `COMPLAINT`. A report cannot identify both target types. Report
+content remains private case data and is not exposed to the reported party.
 
 ## Admin endpoints
 
@@ -131,39 +207,47 @@ mutation must produce an audit event.
 
 | Method and path | Purpose |
 |---|---|
-| `GET /api/v1/admin/users` | Search accounts by safe administrative filters. |
-| `GET /api/v1/admin/users/{userId}` | Read an account and relevant moderation state. |
+| `GET /api/v1/admin/statistics` | Read total workers/employers/jobs and live open, filled, application, verification, suspension, and report counts. |
+| `GET /api/v1/admin/users` | Search workers/employers by name or phone, with role/status filters and pagination. Phone numbers are masked. |
+| `GET /api/v1/admin/users/{userId}` | Read safe account summary. |
+| `GET /api/v1/admin/users/{userId}/history` | Review account creation, status changes, actor, reasons, and admin actions. |
 | `POST /api/v1/admin/users/{userId}/suspension` | Suspend with a required reason. |
 | `POST /api/v1/admin/users/{userId}/reinstatement` | Reinstate with a required reason and audit record. |
-| `GET /api/v1/admin/verification-requests` | Review queue with status filters. |
-| `GET /api/v1/admin/verification-requests/{requestId}` | Read request and authorized private document metadata. |
-| `POST /api/v1/admin/verification-requests/{requestId}/decision` | Approve or reject with a decision reason/code. |
-| `POST /api/v1/admin/verification-documents/{documentId}/access` | Request a short-lived authorized document view/download; log access. |
-| `GET /api/v1/admin/jobs` | Search and moderate listings. |
-| `POST /api/v1/admin/jobs/{jobId}/moderation` | Approve, remove, or otherwise moderate a listing with reason. |
-| `GET /api/v1/admin/audit-logs` | Search audit records; read-only. |
-| `GET /api/v1/admin/statistics` | Read aggregate platform statistics with privacy-conscious aggregation. |
+| `GET /api/v1/admin/profiles/workers/{userId}` | Review a worker profile. |
+| `GET /api/v1/admin/profiles/employers/{userId}` | Review an employer profile, including restricted address data for this authorized route. |
+| `GET /api/v1/admin/verification-requests?role=WORKER\|EMPLOYER` | List pending identity-review requests by role with pagination. |
+| `GET /api/v1/admin/verification-requests/history/{userId}` | Review prior verification statuses, reviewer identity, timestamps, and reasons. |
+| `GET /api/v1/admin/verification-requests/{requestId}/evidence` | Read private evidence metadata only. |
+| `POST /api/v1/admin/verification-requests/{requestId}/decision` | Verify or reject with a required reason. |
+| `POST /api/v1/admin/verification-requests/evidence/{evidenceId}/access-link` | Issue a reason-recorded, short-lived, single-use evidence link. |
+| `GET /api/v1/admin/jobs?queue=needs-review\|all\|removed` | List reported, all, or removed job listings. |
+| `POST /api/v1/admin/jobs/{jobId}/moderation` | Keep or remove a listing; optionally suspend its employer. Requires a reason. |
+| `GET /api/v1/admin/jobs/{jobId}/moderation-history` | Read moderation decisions and audit metadata. |
+| `GET /api/v1/admin/audit?resourceType=...&resourceId=...` | Read administrative audit entries for a resource. |
+
+Removed listings use the `REMOVED` state and cannot be reopened by their
+employer. Every verification decision and evidence-link issuance/open, account
+suspension/reactivation, report outcome, and job-moderation decision records the
+admin ID, action, reason, target, and timestamp. Audit records do not contain
+passwords, OTPs, session tokens, access-link tokens, or document bytes.
 
 ## Authorization summary
 
 | Resource/action | Public | Worker | Employer | Admin |
 |---|---:|---:|---:|---:|
 | Published job search/details, coarse fields | Yes | Yes | Yes | Yes |
-| Create application/save job | No | Own account | No | No |
-| Read worker's own applications/profile | No | Own account | No | Limited admin need |
-| Manage employer's own jobs/applicants | No | No | Own account/resources | Limited admin need |
+| Create application/save job | No | Apply to open jobs | No | No |
+| Read worker's own profile | No | Own account | Safe projection when visible | Admin review |
+| Read employer's own profile | No | Safe projection when public | Own account | Admin review |
 | Verification documents | No | Own request as policy allows | Own request as policy allows | Explicit case authorization |
 | Suspend accounts/moderate/report cases | No | No | No | Yes, audited |
 
 “Admin” is not a blanket reason to view all private data. Document and address
 access must be scoped to an authorized operational task and audited.
 
-## Open API decisions
+## Remaining API decisions
 
-- Final pagination, sorting, and filtering syntax.
-- Whether public job search requires authentication or phone verification.
-- Whether OTP supports registration only or also passwordless sign-in.
-- Application withdrawal and competing-acceptance policy.
+- Whether OTP supports passwordless sign-in.
 - Address-sharing workflow and worker consent.
-- Upload limits, accepted verification document types, and retention.
-- Whether job publication is immediate, queued for moderation, or risk-based.
+- Verification evidence retention and resubmission/appeal policy.
+- Whether a moderation queue should be added before or alongside immediate job publication.
